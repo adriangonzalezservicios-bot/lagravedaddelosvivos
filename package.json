@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
-    "build": "node --check server.js",
-    "lint": "node --check server.js",
+    "build": "node --check server.js && node --check drive-uploader.js",
+    "lint": "node --check server.js && node --check drive-uploader.js",
     "start": "node server.js"
   },
   "dependencies": {
