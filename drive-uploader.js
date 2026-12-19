@@ -27,6 +27,9 @@ const state = {
   statusMessage: null,
   statusType: 'info',
   lastUploadedFile: null,
+  isUploadingComic: false,
+  comicStatusMessage: null,
+  comicStatusType: 'info',
   confirmDialog: null,
 };
 
@@ -252,6 +255,144 @@ function handleUploadClick() {
   performUpload(null);
 }
 
+async function performComicUpload(file, existingFileId = null, opts = {}) {
+  const { skipRefresh = false, skipPreview = false } = opts;
+  const token = await getAccessToken();
+  if (!token) {
+    handleUnauthorized();
+    return;
+  }
+  const mimeType =
+    file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : 'application/octet-stream');
+
+  state.isUploadingComic = true;
+  state.comicStatusMessage = `Subiendo «${file.name}» a Google Drive…`;
+  state.comicStatusType = 'info';
+  render();
+
+  try {
+    const metadata = existingFileId
+      ? { name: file.name, mimeType }
+      : {
+          name: file.name,
+          mimeType,
+          description: 'Manual de la Oscuridad — cómic de La Gravedad de los Vivos',
+        };
+
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+    form.append('file', file, file.name);
+
+    const url = existingFileId
+      ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(
+          existingFileId
+        )}?uploadType=multipart&fields=id,name,mimeType,size,modifiedTime,webViewLink`
+      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,modifiedTime,webViewLink';
+
+    const uploadRes = await fetch(url, {
+      method: existingFileId ? 'PATCH' : 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+
+    if (uploadRes.status === 401) {
+      handleUnauthorized();
+      return;
+    }
+    if (!uploadRes.ok) {
+      const errBody = await uploadRes.text();
+      throw new Error(`Error al subir el cómic (${uploadRes.status}): ${errBody}`);
+    }
+
+    const uploaded = await uploadRes.json();
+    state.comicStatusMessage = existingFileId
+      ? `«${uploaded.name}» se actualizó correctamente en Google Drive.`
+      : `«${uploaded.name}» se subió correctamente a tu Google Drive.`;
+    state.comicStatusType = 'success';
+    if (!skipPreview && uploaded.id && typeof window.loadComicFromDrive === 'function') {
+      window.loadComicFromDrive(uploaded.id, uploaded.name);
+    }
+    if (!skipRefresh) {
+      await fetchDriveFiles();
+    }
+  } catch (err) {
+    state.comicStatusMessage = err.message || 'No se pudo subir el cómic a Google Drive.';
+    state.comicStatusType = 'error';
+  } finally {
+    if (!skipRefresh) {
+      state.isUploadingComic = false;
+      render();
+    }
+  }
+}
+
+function handleComicFilesUpload(fileList) {
+  const files = Array.from(fileList || []).filter(
+    (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name) || f.type.startsWith('image/')
+  );
+  if (!files.length) {
+    state.comicStatusMessage = 'Seleccioná primero un PDF o imágenes del cómic.';
+    state.comicStatusType = 'error';
+    render();
+    return;
+  }
+
+  const target = files[0];
+  const existing = state.files.find((f) => f.name === target.name);
+  if (files.length === 1 && existing) {
+    state.confirmDialog = {
+      title: '¿Reemplazar cómic en Google Drive?',
+      message: `Ya existe «${existing.name}» en tu Google Drive. ¿Querés sobrescribirlo?`,
+      confirmLabel: 'Reemplazar archivo',
+      onConfirm: async () => {
+        state.confirmDialog = null;
+        render();
+        await performComicUpload(target, existing.id);
+      },
+    };
+    render();
+    return;
+  }
+
+  if (files.length === 1) {
+    performComicUpload(target, null);
+    return;
+  }
+
+  state.confirmDialog = {
+    title: `¿Subir ${files.length} archivos a Google Drive?`,
+    message: `Se subirán ${files.length} imágenes/archivos seleccionados a tu Google Drive (${files
+      .slice(0, 3)
+      .map((f) => f.name)
+      .join(', ')}${files.length > 3 ? '…' : ''}).`,
+    confirmLabel: `Subir ${files.length} archivos`,
+    onConfirm: async () => {
+      state.confirmDialog = null;
+      state.isUploadingComic = true;
+      state.comicStatusMessage = `Subiendo ${files.length} archivos a Google Drive…`;
+      state.comicStatusType = 'info';
+      render();
+      try {
+        for (let idx = 0; idx < files.length; idx++) {
+          const file = files[idx];
+          const match = state.files.find((f) => f.name === file.name);
+          await performComicUpload(file, match ? match.id : null, {
+            skipRefresh: true,
+            skipPreview: idx > 0,
+          });
+        }
+        await fetchDriveFiles();
+        state.comicStatusMessage = `Se subieron ${files.length} archivos a tu Google Drive.`;
+        state.comicStatusType = 'success';
+      } finally {
+        state.isUploadingComic = false;
+        render();
+      }
+    },
+  };
+  render();
+}
+
 function handleDeleteFile(file) {
   state.confirmDialog = {
     title: '¿Eliminar archivo de Google Drive?',
@@ -320,7 +461,174 @@ function renderGoogleSignInButton() {
   `;
 }
 
+function bindSignIn(btn) {
+  if (!btn) return;
+  btn.onclick = async () => {
+    state.isLoggingIn = true;
+    state.authNotice = null;
+    render();
+    try {
+      const result = await googleSignIn();
+      if (result) {
+        state.user = result.user;
+        state.needsAuth = false;
+        state.isLoggingIn = false;
+        render();
+        await fetchDriveFiles();
+      }
+    } catch (err) {
+      console.error('Login failed:', err);
+      state.authNotice =
+        'No se pudo iniciar sesión con Google. Habilitá las ventanas emergentes e intentá nuevamente.';
+      state.isLoggingIn = false;
+      render();
+    }
+  };
+}
+
+function renderComicPanel() {
+  const comicRoot = document.getElementById('comicDrivePanel');
+  if (!comicRoot) return;
+
+  if (state.isCheckingAuth) {
+    comicRoot.innerHTML = `
+      <div class="drive-card">
+        <small>GOOGLE DRIVE · CÓMIC</small>
+        <h3>Guardar o cargar el cómic desde Google Drive</h3>
+        <p>Verificando sesión de Google…</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.needsAuth) {
+    comicRoot.innerHTML = `
+      <div class="drive-card">
+        <small>GOOGLE DRIVE · CÓMIC</small>
+        <h3>Guardar o cargar el cómic desde Google Drive</h3>
+        <p>Conectá tu cuenta de Google Drive para subir el cómic <strong>Manual de la Oscuridad</strong> (PDF o imágenes) y abrirlo directamente en este lector.</p>
+        ${
+          state.authNotice
+            ? `<p class="drive-notice drive-notice-error">${escapeHtml(state.authNotice)}</p>`
+            : ''
+        }
+        <div class="drive-actions">${renderGoogleSignInButton().replace('id="driveSignInBtn"', 'id="comicDriveSignInBtn"')}</div>
+      </div>
+    `;
+    bindSignIn(document.getElementById('comicDriveSignInBtn'));
+    return;
+  }
+
+  const selectedFiles = Array.isArray(window.selectedComicFiles) ? window.selectedComicFiles : [];
+  const filesHtml = state.isLoadingFiles
+    ? `<div class="drive-skeleton">Cargando archivos desde Google Drive…</div>`
+    : state.files.length === 0
+    ? `<p class="drive-empty">Todavía no hay cómics ni archivos guardados en Google Drive desde esta aplicación.</p>`
+    : `<ul class="drive-file-list">${state.files
+        .map(
+          (f) => `
+          <li class="drive-file-item">
+            <div class="drive-file-meta">
+              <strong>${escapeHtml(f.name)}</strong>
+              <span>${[formatBytes(f.size), formatDate(f.modifiedTime)]
+                .filter(Boolean)
+                .join(' · ')}</span>
+            </div>
+            <div class="drive-file-actions">
+              <button type="button" class="drive-btn-primary" data-comic-view-id="${escapeHtml(
+                f.id
+              )}" data-comic-view-name="${escapeHtml(f.name)}">Ver en el lector</button>
+              ${
+                f.webViewLink
+                  ? `<a class="btn drive-btn-secondary" href="${escapeHtml(
+                      f.webViewLink
+                    )}" target="_blank" rel="noopener noreferrer">Abrir en Drive ↗</a>`
+                  : ''
+              }
+              <button type="button" class="drive-btn-danger" data-comic-delete-id="${escapeHtml(
+                f.id
+              )}">Eliminar</button>
+            </div>
+          </li>
+        `
+        )
+        .join('')}</ul>`;
+
+  comicRoot.innerHTML = `
+    <div class="drive-card">
+      <div class="drive-header">
+        <div>
+          <small>GOOGLE DRIVE CONECTADO · CÓMIC</small>
+          <h3>Subir o cargar Manual de la Oscuridad</h3>
+          <p class="drive-user">Sesión iniciada como <strong>${escapeHtml(
+            state.user?.email || state.user?.displayName || 'Usuario de Google'
+          )}</strong></p>
+        </div>
+        <button type="button" id="comicDriveRefreshBtn" class="drive-btn-secondary" ${
+          state.isLoadingFiles ? 'disabled' : ''
+        }>Actualizar lista</button>
+      </div>
+
+      <div class="drive-actions">
+        <label class="comic-file-label" for="comicDriveFileInput">${
+          state.isUploadingComic ? 'Subiendo cómic…' : 'Elegir PDF/imagen y subir a Drive'
+        }<input id="comicDriveFileInput" type="file" accept="image/*,application/pdf,.pdf" multiple class="comic-file-input" ${
+          state.isUploadingComic ? 'disabled' : ''
+        }></label>
+        ${
+          selectedFiles.length
+            ? `<button type="button" id="comicUploadSelectedBtn" class="drive-btn-primary" ${
+                state.isUploadingComic ? 'disabled' : ''
+              }>Subir lo cargado en el visor (${selectedFiles.length})</button>`
+            : ''
+        }
+      </div>
+
+      ${
+        state.comicStatusMessage
+          ? `<p class="drive-notice drive-notice-${escapeHtml(state.comicStatusType)}">${escapeHtml(
+              state.comicStatusMessage
+            )}</p>`
+          : ''
+      }
+
+      <div class="drive-files-section">
+        <h4>Archivos en tu Google Drive</h4>
+        ${filesHtml}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('comicDriveRefreshBtn')?.addEventListener('click', fetchDriveFiles);
+  document.getElementById('comicDriveFileInput')?.addEventListener('change', (e) => {
+    handleComicFilesUpload(e.target.files);
+    e.target.value = '';
+  });
+  document.getElementById('comicUploadSelectedBtn')?.addEventListener('click', () => {
+    handleComicFilesUpload(window.selectedComicFiles);
+  });
+
+  comicRoot.querySelectorAll('[data-comic-view-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-comic-view-id');
+      const name = btn.getAttribute('data-comic-view-name');
+      if (id && typeof window.loadComicFromDrive === 'function') {
+        window.loadComicFromDrive(id, name);
+      }
+    });
+  });
+
+  comicRoot.querySelectorAll('[data-comic-delete-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-comic-delete-id');
+      const file = state.files.find((item) => item.id === id);
+      if (file) handleDeleteFile(file);
+    });
+  });
+}
+
 function render() {
+  renderComicPanel();
   const root = document.getElementById('drivePanel');
   if (!root) return;
 
@@ -349,30 +657,7 @@ function render() {
         <div class="drive-actions">${renderGoogleSignInButton()}</div>
       </div>
     `;
-    const btn = document.getElementById('driveSignInBtn');
-    if (btn) {
-      btn.onclick = async () => {
-        state.isLoggingIn = true;
-        state.authNotice = null;
-        render();
-        try {
-          const result = await googleSignIn();
-          if (result) {
-            state.user = result.user;
-            state.needsAuth = false;
-            state.isLoggingIn = false;
-            render();
-            await fetchDriveFiles();
-          }
-        } catch (err) {
-          console.error('Login failed:', err);
-          state.authNotice =
-            'No se pudo iniciar sesión con Google. Habilitá las ventanas emergentes e intentá nuevamente.';
-          state.isLoggingIn = false;
-          render();
-        }
-      };
-    }
+    bindSignIn(document.getElementById('driveSignInBtn'));
     return;
   }
 
@@ -499,6 +784,10 @@ function render() {
     state.confirmDialog?.onConfirm?.();
   });
 }
+
+window.addEventListener('comic-files-changed', () => {
+  renderComicPanel();
+});
 
 (async () => {
   render();
