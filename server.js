@@ -1,6 +1,7 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -8,6 +9,18 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = 3000;
+
+const ALLOWED_AUDIO_IDS = new Set([
+  '13Lo5GVEJy8_fu_EOuLpQKg66dMqZ8LwJ',
+  '1N99_7W0qtcjpDpcSbwPjCRXwQ0H1NNvr',
+  '1qxW2plOhkagMbZ6GRSl4SLLsyQSG0itu',
+  '1pWYaWNXTMnGrbjJBOzEd_EdWxLsMr56S',
+  '1kUH8v2lhMvwPpiqez1ls9pU_JiB9LNUY',
+  '1LBNs5bVybndBGUypzGxW_6JceLKbTbeK',
+  '1DRhqRBwqwA6C0bAgYMS5SFqa19Z7Aj-J',
+  '1xSLvOapc1CElSgTW5mCPKO_qUfa3C4-w',
+  '1CpLxZHmAu7jyp_SNpOb90rly8YmcF136',
+]);
 
 const NOVEL_PDF_PATH = path.join(
   __dirname,
@@ -32,6 +45,79 @@ app.get('/api/firebase-config', (_req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: 'Firebase configuration not available' });
+  }
+});
+
+app.get('/api/audio/:id', async (req, res) => {
+  const { id } = req.params;
+  if (!ALLOWED_AUDIO_IDS.has(id)) {
+    res.status(404).json({ error: 'Track not found' });
+    return;
+  }
+
+  const controller = new AbortController();
+  const abortUpstream = () => {
+    if (!controller.signal.aborted) {
+      controller.abort();
+    }
+  };
+  req.on('close', abortUpstream);
+
+  try {
+    const headers = {};
+    if (req.headers.range) {
+      headers.Range = req.headers.range;
+    }
+    const upstreamUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download`;
+    const upstream = await fetch(upstreamUrl, {
+      method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+      headers,
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+
+    if (!upstream.ok && upstream.status !== 206) {
+      res.status(upstream.status === 416 ? 416 : 502).end();
+      return;
+    }
+
+    res.status(upstream.status);
+    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'audio/mpeg');
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+
+    const contentLength = upstream.headers.get('content-length');
+    if (contentLength) {
+      res.setHeader('Content-Length', contentLength);
+    }
+    const contentRange = upstream.headers.get('content-range');
+    if (contentRange) {
+      res.setHeader('Content-Range', contentRange);
+    }
+
+    if (req.method === 'HEAD' || !upstream.body) {
+      res.end();
+      return;
+    }
+
+    const nodeStream = Readable.fromWeb(upstream.body);
+    nodeStream.on('error', () => {
+      if (!res.headersSent) {
+        res.status(502).end();
+      } else {
+        res.destroy();
+      }
+    });
+    nodeStream.pipe(res);
+  } catch (err) {
+    if (controller.signal.aborted || res.headersSent) {
+      res.end();
+      return;
+    }
+    res.status(502).json({ error: 'Unable to load audio stream' });
+  } finally {
+    req.off('close', abortUpstream);
   }
 });
 
