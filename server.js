@@ -39,6 +39,7 @@ app.get('/api/firebase-config', (_req, res) => {
       apiKey: config.apiKey,
       authDomain: config.authDomain,
       projectId: config.projectId,
+      firestoreDatabaseId: config.firestoreDatabaseId,
       storageBucket: config.storageBucket,
       messagingSenderId: config.messagingSenderId,
       appId: config.appId,
@@ -57,11 +58,11 @@ app.get('/api/audio/:id', async (req, res) => {
 
   const controller = new AbortController();
   const abortUpstream = () => {
-    if (!controller.signal.aborted) {
+    if (!res.writableEnded && !controller.signal.aborted) {
       controller.abort();
     }
   };
-  req.on('close', abortUpstream);
+  res.on('close', abortUpstream);
 
   try {
     const headers = {};
@@ -86,6 +87,8 @@ app.get('/api/audio/:id', async (req, res) => {
     res.setHeader('Content-Disposition', 'inline');
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
 
     const contentLength = upstream.headers.get('content-length');
     if (contentLength) {
@@ -117,7 +120,7 @@ app.get('/api/audio/:id', async (req, res) => {
     }
     res.status(502).json({ error: 'Unable to load audio stream' });
   } finally {
-    req.off('close', abortUpstream);
+    res.off('close', abortUpstream);
   }
 });
 
@@ -131,6 +134,10 @@ app.use('/audio', express.static(path.join(__dirname, 'audio')));
 
 app.get('/drive-uploader.js', (_req, res) => {
   res.sendFile(path.join(__dirname, 'drive-uploader.js'));
+});
+
+app.get('/admin-analytics.js', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'admin-analytics.js'));
 });
 
 app.get('/', (_req, res) => {

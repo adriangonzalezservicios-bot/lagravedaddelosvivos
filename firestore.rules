@@ -1,0 +1,191 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'eurofoodmantenimiento2@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'heroEyebrow',
+          'heroTitle',
+          'heroSubtitle',
+          'storyLabel',
+          'storyTitle',
+          'storyDesc',
+          'comicTitle',
+          'comicSubtitle',
+          'comicDriveId',
+          'comicFolderUrl',
+          'bookTitle',
+          'bookSubtitle',
+          'footerNote',
+          'videos',
+          'tracks',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'heroEyebrow',
+          'heroTitle',
+          'heroSubtitle',
+          'storyLabel',
+          'storyTitle',
+          'storyDesc',
+          'comicTitle',
+          'comicSubtitle',
+          'comicDriveId',
+          'comicFolderUrl',
+          'bookTitle',
+          'bookSubtitle',
+          'footerNote',
+          'videos',
+          'tracks',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.heroEyebrow is string && data.heroEyebrow.size() <= 120
+        && data.heroTitle is string && data.heroTitle.size() <= 120
+        && data.heroSubtitle is string && data.heroSubtitle.size() <= 300
+        && data.storyLabel is string && data.storyLabel.size() <= 80
+        && data.storyTitle is string && data.storyTitle.size() <= 120
+        && data.storyDesc is string && data.storyDesc.size() <= 500
+        && data.comicTitle is string && data.comicTitle.size() <= 120
+        && data.comicSubtitle is string && data.comicSubtitle.size() <= 160
+        && data.comicDriveId is string && data.comicDriveId.size() <= 80 && data.comicDriveId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.comicFolderUrl is string && data.comicFolderUrl.size() <= 240
+        && data.bookTitle is string && data.bookTitle.size() <= 120
+        && data.bookSubtitle is string && data.bookSubtitle.size() <= 160
+        && data.footerNote is string && data.footerNote.size() <= 240
+        && data.videos is list && data.videos.size() <= 20
+        && (data.videos.size() == 0 || data.videos[0] is map)
+        && data.tracks is list && data.tracks.size() <= 30
+        && (data.tracks.size() == 0 || data.tracks[0] is map)
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['eventType', 'section', 'label', 'sessionId', 'day', 'createdAt'])
+        && data.keys().hasOnly(['eventType', 'section', 'label', 'sessionId', 'day', 'createdAt'])
+        && data.eventType is string
+        && data.eventType in [
+          'page_view',
+          'video_open',
+          'comic_open',
+          'comic_download',
+          'comic_fullscreen',
+          'book_open',
+          'book_page',
+          'book_download',
+          'track_play',
+          'player_mode',
+          'contact_prepare'
+        ]
+        && data.section is string
+        && data.section in ['inicio', 'videos', 'comic', 'libro', 'musica', 'contacto']
+        && data.label is string && data.label.size() <= 120
+        && data.sessionId is string && data.sessionId.size() >= 8 && data.sessionId.size() <= 64 && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isSignedIn() && (request.auth.uid == adminUid || isAdmin()));
+      allow list: if isAdmin() && resource.data.uid is string;
+      allow create: if isValidId(adminUid)
+        && isValidAdminDoc(incoming())
+        && incoming().uid == adminUid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isValidAdminDoc(incoming())
+        && isValidId(adminUid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email'])
+        && isAdmin();
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if isAdmin() && resource.data.updatedBy is string;
+      allow create: if isValidId(configId)
+        && isValidSiteConfig(incoming())
+        && isAdmin();
+      allow update: if isValidSiteConfig(incoming())
+        && isValidId(configId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroEyebrow',
+          'heroTitle',
+          'heroSubtitle',
+          'storyLabel',
+          'storyTitle',
+          'storyDesc',
+          'comicTitle',
+          'comicSubtitle',
+          'comicDriveId',
+          'comicFolderUrl',
+          'bookTitle',
+          'bookSubtitle',
+          'footerNote',
+          'videos',
+          'tracks',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin() && resource.data.day is string;
+      allow create: if isValidId(eventId)
+        && isValidAnalyticsEvent(incoming());
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+  }
+}

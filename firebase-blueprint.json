@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized administrator document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Published site texts, Google Drive comic configuration, YouTube video entries, and audio playlist entries editable by admin.",
+      "type": "object",
+      "properties": {
+        "heroEyebrow": { "type": "string", "maxLength": 120 },
+        "heroTitle": { "type": "string", "maxLength": 120 },
+        "heroSubtitle": { "type": "string", "maxLength": 300 },
+        "storyLabel": { "type": "string", "maxLength": 80 },
+        "storyTitle": { "type": "string", "maxLength": 120 },
+        "storyDesc": { "type": "string", "maxLength": 500 },
+        "comicTitle": { "type": "string", "maxLength": 120 },
+        "comicSubtitle": { "type": "string", "maxLength": 160 },
+        "comicDriveId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "comicFolderUrl": { "type": "string", "maxLength": 240 },
+        "bookTitle": { "type": "string", "maxLength": 120 },
+        "bookSubtitle": { "type": "string", "maxLength": 160 },
+        "footerNote": { "type": "string", "maxLength": 240 },
+        "videos": {
+          "type": "array",
+          "description": "Ordered list of YouTube video cards (max 20)."
+        },
+        "tracks": {
+          "type": "array",
+          "description": "Ordered list of audio tracks (max 30)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "heroEyebrow",
+        "heroTitle",
+        "heroSubtitle",
+        "storyLabel",
+        "storyTitle",
+        "storyDesc",
+        "comicTitle",
+        "comicSubtitle",
+        "comicDriveId",
+        "comicFolderUrl",
+        "bookTitle",
+        "bookSubtitle",
+        "footerNote",
+        "videos",
+        "tracks",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Privacy-safe anonymous interaction event recorded without PII for admin analytics.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "page_view",
+            "video_open",
+            "comic_open",
+            "comic_download",
+            "comic_fullscreen",
+            "book_open",
+            "book_page",
+            "book_download",
+            "track_play",
+            "player_mode",
+            "contact_prepare"
+          ]
+        },
+        "section": {
+          "type": "string",
+          "enum": ["inicio", "videos", "comic", "libro", "musica", "contacto"]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventType", "section", "label", "sessionId", "day", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized admin UID documents (restricted strictly to verified admins)."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Publicly readable site configuration document (main), writable only by verified admins."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Append-only anonymous interaction events; readable and deletable only by verified admins."
+    }
+  }
+}

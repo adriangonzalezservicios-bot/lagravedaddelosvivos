@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
-    "build": "node --check server.js && node --check drive-uploader.js",
-    "lint": "node --check server.js && node --check drive-uploader.js",
+    "build": "node --check server.js && node --check drive-uploader.js && node --check admin-analytics.js",
+    "lint": "node --check server.js && node --check drive-uploader.js && node --check admin-analytics.js",
     "start": "node server.js"
   },
   "dependencies": {
     "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.17.0"
   }
 }
