@@ -99,6 +99,9 @@ let googleProvider = null;
 
 let currentUser = null;
 let isVerifiedAdmin = false;
+let authReady = false;
+let authBusy = false;
+let initError = null;
 let adminOpen = false;
 let activeTab = 'analytics';
 let liveConfig = cloneConfig(DEFAULT_CONFIG);
@@ -476,6 +479,70 @@ async function loadPublicSiteConfig() {
     // Non-blocking on initial page load if rules or offline fail.
     console.warn('Site config fallback to defaults:', err instanceof Error ? err.message : String(err));
   }
+}
+
+function formatAuthError(err) {
+  const code = String(err?.code || '');
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  if (code === 'auth/unauthorized-domain') {
+    return `El dominio "${host}" no está autorizado en Firebase Authentication. Agregalo en Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'El navegador bloqueó la ventana de inicio de sesión de Google. Permití las ventanas emergentes para este sitio o abrilo en una pestaña nueva.';
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return 'Se cerró la ventana de Google antes de completar el ingreso. Probá nuevamente.';
+  }
+  if (code === 'auth/cancelled-popup-request') {
+    return 'Ya hay una ventana de inicio de sesión abierta. Cerrala e intentá de nuevo.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'El inicio de sesión con Google no está habilitado en Firebase Authentication.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'No se pudo conectar con Google. Verificá tu conexión a internet e intentá de nuevo.';
+  }
+  if (code === 'auth/invalid-api-key' || code === 'auth/configuration-not-found') {
+    return `La configuración de Firebase Auth no es válida (${code}).`;
+  }
+  return code
+    ? `No se pudo completar el inicio de sesión (${code}).`
+    : `No se pudo completar el inicio de sesión: ${err instanceof Error ? err.message : 'error desconocido'}`;
+}
+
+function startAdminSignIn() {
+  if (!auth || !googleProvider) {
+    notice = {
+      type: 'error',
+      text: initError || 'El servicio de acceso todavía se está iniciando. Esperá un segundo e intentá de nuevo.',
+    };
+    render();
+    return;
+  }
+  if (authBusy) return;
+  // Invoke signInWithPopup synchronously in the click stack to preserve popup user activation.
+  const popupPromise = signInWithPopup(auth, googleProvider);
+  authBusy = true;
+  notice = null;
+  render();
+  popupPromise
+    .then(async (cred) => {
+      if (cred?.user) {
+        currentUser = cred.user;
+        isVerifiedAdmin = await checkAdminStatus(cred.user);
+        if (isVerifiedAdmin && adminOpen && activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) {
+          await loadAnalytics();
+        }
+      }
+    })
+    .catch((err) => {
+      console.error('Admin sign-in failed:', err?.code || '', err?.message || err);
+      notice = { type: 'error', text: formatAuthError(err) };
+    })
+    .finally(() => {
+      authBusy = false;
+      render();
+    });
 }
 
 async function checkAdminStatus(user) {
@@ -1009,6 +1076,36 @@ function render() {
   }
 
   if (!currentUser) {
+    const actions = [];
+    if (!authReady && !initError) {
+      actions.push(
+        el('p', {
+          className: 'admin-muted',
+          textContent: 'Conectando con el servicio de acceso…',
+        })
+      );
+    } else if (initError) {
+      actions.push(
+        el('div', { className: 'admin-notice admin-notice-error', role: 'alert' }, initError),
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-secondary',
+          textContent: 'Reintentar conexión',
+          onclick: () => init(),
+        })
+      );
+    } else {
+      actions.push(
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-primary',
+          disabled: authBusy,
+          textContent: authBusy ? 'Abriendo Google…' : 'Ingresar con Google',
+          onclick: () => startAdminSignIn(),
+        })
+      );
+    }
+
     panel.append(
       el('div', { className: 'admin-auth-box' }, [
         el('small', { textContent: 'PANEL PRIVADO' }),
@@ -1017,20 +1114,7 @@ function render() {
           className: 'admin-muted',
           textContent: 'Iniciá sesión con la cuenta de Google autorizada para editar el contenido del sitio y consultar las estadísticas.',
         }),
-        el('button', {
-          type: 'button',
-          className: 'admin-btn-primary',
-          textContent: 'Ingresar con Google',
-          onclick: async () => {
-            try {
-              notice = null;
-              await signInWithPopup(auth, googleProvider);
-            } catch (err) {
-              notice = { type: 'error', text: 'No se pudo completar el inicio de sesión.' };
-              render();
-            }
-          },
-        }),
+        ...actions,
       ])
     );
     root.append(panel);
@@ -1038,20 +1122,32 @@ function render() {
   }
 
   if (!isVerifiedAdmin) {
+    const reasonText = !currentUser.emailVerified
+      ? `La cuenta ${currentUser.email || 'actual'} todavía no tiene el correo verificado en Google.`
+      : `Sesión iniciada como ${currentUser.email || 'usuario'}. Este panel solo está disponible para la cuenta administradora autorizada.`;
     panel.append(
       el('div', { className: 'admin-auth-box' }, [
         el('small', { textContent: 'ACCESO RESTRINGIDO' }),
         el('h3', { textContent: 'Cuenta no autorizada' }),
         el('p', {
           className: 'admin-muted',
-          textContent: `Sesión iniciada como ${currentUser.email || 'usuario'}. Este panel solo está disponible para la cuenta administradora.`,
+          textContent: reasonText,
         }),
-        el('button', {
-          type: 'button',
-          className: 'admin-btn-secondary',
-          textContent: 'Cerrar sesión',
-          onclick: () => signOut(auth),
-        }),
+        el('div', { className: 'admin-toolbar' }, [
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-primary',
+            disabled: authBusy,
+            textContent: 'Cambiar de cuenta Google',
+            onclick: () => startAdminSignIn(),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            textContent: 'Cerrar sesión',
+            onclick: () => signOut(auth),
+          }),
+        ]),
       ])
     );
     root.append(panel);
@@ -1108,34 +1204,45 @@ function render() {
 }
 
 async function init() {
+  initError = null;
   render();
   try {
-    const cfg = await fetch('/api/firebase-config').then((r) => r.json());
+    const res = await fetch('/api/firebase-config', { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const cfg = await res.json();
     if (!cfg?.apiKey || !cfg?.firestoreDatabaseId) {
-      throw new Error('Missing Firebase config');
+      throw new Error('Configuración de Firebase incompleta');
     }
     app = getApps().length ? getApp() : initializeApp(cfg);
     auth = getAuth(app);
     db = getFirestore(app, cfg.firestoreDatabaseId);
     googleProvider = new GoogleAuthProvider();
-
-    if (typeof window !== 'undefined') {
-      testConnection();
-    }
-
-    attachAnalyticsListeners();
-    await loadPublicSiteConfig();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+    authReady = true;
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       isVerifiedAdmin = user ? await checkAdminStatus(user) : false;
-      if (isVerifiedAdmin && adminOpen && activeTab === 'analytics' && !analyticsLoaded) {
+      if (isVerifiedAdmin && adminOpen && activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) {
         await loadAnalytics();
       }
       render();
     });
+
+    render();
+
+    if (typeof window !== 'undefined') {
+      testConnection();
+    }
+    attachAnalyticsListeners();
+    loadPublicSiteConfig();
   } catch (err) {
     console.error('Admin module init failed:', err instanceof Error ? err.message : String(err));
+    authReady = false;
+    initError = 'No se pudo inicializar el acceso de administrador en este servidor.';
+    render();
   }
 }
 
