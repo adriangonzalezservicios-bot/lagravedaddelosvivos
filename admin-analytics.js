@@ -43,8 +43,8 @@ const DEFAULT_CONFIG = Object.freeze({
   storyTitle: 'Manual de la Oscuridad',
   storyDesc:
     'Un operario descubre que es un engranaje de una maquinaria política condenada a repetir eternamente las mismas mentiras.',
-  comicTitle: 'Manual de la Oscuridad.',
-  comicSubtitle: 'Edición extendida · 53 páginas',
+  comicTitle: 'Audiocomic interactivo.',
+  comicSubtitle: 'Muy pronto lanzaremos un audiocomic interactivo.',
   comicDriveId: '1tw9Kyb9NdEdQcfAdWZv708aWCOFoz5Gc',
   comicFolderUrl: 'https://drive.google.com/drive/folders/1RkkqyU3vJpLPu2w6VUvjkE3AR1INFH2X',
   bookTitle: 'La Gravedad de los Vivos.',
@@ -384,7 +384,7 @@ function applySiteConfig(cfg) {
   const heroP = document.querySelector('.hero p');
   if (heroP) heroP.textContent = cfg.heroSubtitle;
 
-  const storySec = document.querySelector('main > section:first-of-type');
+  const storySec = document.getElementById('historia01');
   if (storySec) {
     const small = storySec.querySelector('small');
     const h2 = storySec.querySelector('h2');
@@ -903,8 +903,8 @@ function renderEditorTab() {
   const mediaCard = el('div', { className: 'admin-card' }, [
     el('h4', { textContent: 'Cómic, libro y pie de página' }),
     el('div', { className: 'admin-form-grid' }, [
-      makeField('Título cómic', draftConfig.comicTitle, (v) => (draftConfig.comicTitle = v), { maxLength: 120 }),
-      makeField('Subtítulo cómic', draftConfig.comicSubtitle, (v) => (draftConfig.comicSubtitle = v), { maxLength: 160 }),
+      makeField('Título audiocomic (próximamente)', draftConfig.comicTitle, (v) => (draftConfig.comicTitle = v), { maxLength: 120 }),
+      makeField('Subtítulo audiocomic', draftConfig.comicSubtitle, (v) => (draftConfig.comicSubtitle = v), { maxLength: 160 }),
       makeField('PDF cómic (ID o enlace de Google Drive)', draftConfig.comicDriveId, (v) => (draftConfig.comicDriveId = v), { maxLength: 180 }),
       makeField('Carpeta Drive del cómic (URL)', draftConfig.comicFolderUrl, (v) => (draftConfig.comicFolderUrl = v), { maxLength: 240 }),
       makeField('Título libro', draftConfig.bookTitle, (v) => (draftConfig.bookTitle = v), { maxLength: 120 }),
