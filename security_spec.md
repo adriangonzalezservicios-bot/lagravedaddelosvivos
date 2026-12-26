@@ -2,10 +2,11 @@
 
 ## 1. Data Invariants
 1. **Default Deny**: Any path not explicitly matched is denied for all reads and writes.
-2. **Admin Authorization**: Only authenticated users with `request.auth.token.email_verified == true` AND either `request.auth.token.email == 'eurofoodmantenimiento2@gmail.com'` or an existing `/admins/{request.auth.uid}` document may modify `/siteConfig/{configId}`, read/list/delete `/analyticsEvents/{eventId}`, or manage `/admins/{adminUid}`.
-3. **Public Site Config Integrity**: Public visitors may only `get` a valid `/siteConfig/{configId}` document (no anonymous listing). All updates require exact key sets, strict type/size bounds, `updatedBy == request.auth.uid`, and `updatedAt == request.time`.
+2. **Admin Authorization**: Only authenticated users with `request.auth.token.email_verified == true` AND either `request.auth.token.email` matching `'eurofoodmantenimiento2@gmail.com'` or `'adriangonzalezservicios@gmail.com'`, or an existing `/admins/{request.auth.uid}` document may modify `/siteConfig/{configId}`, read/list/delete `/analyticsEvents/{eventId}`, read/list/update-status/delete `/contactMessages/{messageId}`, or manage `/admins/{adminUid}`.
+3. **Public Site Config Integrity**: Public visitors may only `get` a valid `/siteConfig/{configId}` document (no anonymous listing). All updates require exact key sets (with optional `whatsappNumber` digits-only and `whatsappMessage`), strict type/size bounds, `updatedBy == request.auth.uid`, and `updatedAt == request.time`.
 4. **Immutable Anonymous Analytics**: Visitors may append `/analyticsEvents/{eventId}` documents strictly conforming to the `AnalyticsEvent` schema (no PII, bounded `label`, enum-validated `eventType` and `section`, valid `sessionId`, `YYYY-MM-DD` `day`, and `createdAt == request.time`). Updates are permanently forbidden; reads, lists, and deletes are restricted strictly to verified admins.
-5. **Path Variable Hardening**: Every single-document target path ID must satisfy `isValidId(id)` (`^[a-zA-Z0-9_\-]+$`, length <= 128).
+5. **Write-Only Contact Inbox (PII Isolation)**: Public visitors may append `/contactMessages/{messageId}` documents only with `status == 'unread'`, validated email/length bounds, and `createdAt == request.time`. Reads, lists, status-only updates (`unread` / `read` / `archived`), and deletes are restricted strictly to verified admins; sender/content/timestamp fields are immutable after creation.
+6. **Path Variable Hardening**: Every single-document target path ID must satisfy `isValidId(id)` (`^[a-zA-Z0-9_\-]+$`, length <= 128).
 
 ## 2. Adversarial Payloads ("Dirty Dozen")
 1. **Unverified admin email spoof** (`email == eurofoodmantenimiento2@gmail.com`, `email_verified == false`) attempting `siteConfig/main` update -> `PERMISSION_DENIED`.
@@ -20,3 +21,6 @@
 10. **Oversized analytics label** (`label` length 500 > 120) -> `PERMISSION_DENIED`.
 11. **Malformed document ID poisoning** (`siteConfig/bad$id..with/spaces` or 1.5KB ID) -> `PERMISSION_DENIED`.
 12. **Self-assigned admin privilege escalation** (regular user creating `/admins/{theirUid}`) -> `PERMISSION_DENIED`.
+13. **Contact inbox PII leak** (anonymous or non-admin user attempting `get`/`list` on `/contactMessages`) -> `PERMISSION_DENIED`.
+14. **Pre-read status forgery** (public visitor creating `/contactMessages/{id}` with `status: "archived"` or `createdAt` forged) -> `PERMISSION_DENIED`.
+15. **Contact message body tampering** (admin or attacker updating `message` or `email` instead of only `status`) -> `PERMISSION_DENIED`.

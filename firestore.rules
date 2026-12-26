@@ -29,6 +29,7 @@ service cloud.firestore {
     function isAdmin() {
       return isVerified() && (
         request.auth.token.email == 'eurofoodmantenimiento2@gmail.com' ||
+        request.auth.token.email == 'adriangonzalezservicios@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -80,6 +81,8 @@ service cloud.firestore {
           'bookTitle',
           'bookSubtitle',
           'footerNote',
+          'whatsappNumber',
+          'whatsappMessage',
           'videos',
           'tracks',
           'updatedBy',
@@ -98,6 +101,8 @@ service cloud.firestore {
         && data.bookTitle is string && data.bookTitle.size() <= 120
         && data.bookSubtitle is string && data.bookSubtitle.size() <= 160
         && data.footerNote is string && data.footerNote.size() <= 240
+        && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9]*$')))
+        && (!('whatsappMessage' in data) || (data.whatsappMessage is string && data.whatsappMessage.size() <= 240))
         && data.videos is list && data.videos.size() <= 20
         && (data.videos.size() == 0 || data.videos[0] is map)
         && data.tracks is list && data.tracks.size() <= 30
@@ -129,6 +134,18 @@ service cloud.firestore {
         && data.sessionId is string && data.sessionId.size() >= 8 && data.sessionId.size() <= 64 && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'status', 'day', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'status', 'day', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 5000
+        && data.status is string && data.status in ['unread', 'read', 'archived']
+        && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.createdAt is timestamp;
     }
 
     match /admins/{adminUid} {
@@ -170,6 +187,8 @@ service cloud.firestore {
           'bookTitle',
           'bookSubtitle',
           'footerNote',
+          'whatsappNumber',
+          'whatsappMessage',
           'videos',
           'tracks',
           'updatedBy',
@@ -186,6 +205,26 @@ service cloud.firestore {
         && isValidAnalyticsEvent(incoming());
       allow update: if false;
       allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin() && resource.data.day is string;
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'unread'
+        && incoming().createdAt == request.time;
+      allow update: if isValidContactMessage(incoming())
+        && isValidId(messageId)
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().subject == existing().subject
+        && incoming().message == existing().message
+        && incoming().day == existing().day
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && isAdmin();
+      allow delete: if isValidId(messageId) && isAdmin();
     }
   }
 }

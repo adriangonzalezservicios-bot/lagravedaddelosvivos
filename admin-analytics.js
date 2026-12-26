@@ -13,16 +13,19 @@ import {
   getDocFromServer,
   getDocs,
   setDoc,
+  updateDoc,
   deleteDoc,
   addDoc,
   collection,
   query,
+  where,
   orderBy,
   limit,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
-const ADMIN_EMAIL = 'eurofoodmantenimiento2@gmail.com';
+const ADMIN_EMAILS = ['eurofoodmantenimiento2@gmail.com', 'adriangonzalezservicios@gmail.com'];
+const CONTACT_EMAIL = 'adriangonzalezservicios@gmail.com';
 const SESSION_KEY = 'gravedad-analytics-sid';
 const PAGEVIEW_KEY = 'gravedad-analytics-pv';
 
@@ -51,6 +54,8 @@ const DEFAULT_CONFIG = Object.freeze({
   bookSubtitle: 'Prólogo y capítulos 1 y 2 · 21 páginas',
   footerNote:
     '© 2026 Adrian Gonzalez · La Gravedad de los Vivos · Derechos reservados sobre las obras originales.',
+  whatsappNumber: '5491133672920',
+  whatsappMessage: 'Hola, te escribo desde La Gravedad de los Vivos.',
   videos: [
     { label: 'Historia 01', title: 'Manual de la Oscuridad', id: 'ZvoSNbqift8' },
     { label: 'Historia 02', title: 'Callejón', id: 'etV2kqb6R1I' },
@@ -80,7 +85,7 @@ const EVENT_LABELS = {
   book_download: 'Libro descargado',
   track_play: 'Reproducción de canción',
   player_mode: 'Cambio de reproductor',
-  contact_prepare: 'Mensaje preparado',
+  contact_prepare: 'Mensaje enviado',
 };
 
 const SECTION_LABELS = {
@@ -109,10 +114,26 @@ let draftConfig = cloneConfig(DEFAULT_CONFIG);
 let analyticsRows = [];
 let analyticsLoaded = false;
 let analyticsLoading = false;
+let messagesRows = [];
+let messagesLoaded = false;
+let messagesLoading = false;
+let messageFilter = 'all';
+let confirmDeleteMsgId = null;
 let notice = null;
 let confirmReset = false;
 let savingConfig = false;
 let lastBookPageTracked = 0;
+
+function normalizeWaNumber(raw) {
+  return String(raw || '').replace(/[^0-9]/g, '').slice(0, 20);
+}
+
+function buildWaUrl(number, message) {
+  const digits = normalizeWaNumber(number);
+  if (digits.length < 8) return '';
+  const text = String(message || '').trim();
+  return text ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/${digits}`;
+}
 
 function cloneConfig(cfg) {
   return {
@@ -129,6 +150,8 @@ function cloneConfig(cfg) {
     bookTitle: String(cfg.bookTitle ?? DEFAULT_CONFIG.bookTitle),
     bookSubtitle: String(cfg.bookSubtitle ?? DEFAULT_CONFIG.bookSubtitle),
     footerNote: String(cfg.footerNote ?? DEFAULT_CONFIG.footerNote),
+    whatsappNumber: normalizeWaNumber(cfg.whatsappNumber ?? DEFAULT_CONFIG.whatsappNumber),
+    whatsappMessage: String(cfg.whatsappMessage ?? DEFAULT_CONFIG.whatsappMessage).slice(0, 240),
     videos: Array.isArray(cfg.videos)
       ? cfg.videos.slice(0, 20).map((v) => ({
           label: String(v?.label ?? '').slice(0, 60),
@@ -357,8 +380,70 @@ function attachAnalyticsListeners() {
 
   const contactForm = document.getElementById('contact-form');
   if (contactForm) {
-    contactForm.addEventListener('submit', () => {
-      recordEvent('contact_prepare', 'contacto', 'Consulta preparada');
+    contactForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('contact-status');
+      const submitBtn = document.getElementById('contact-submit-btn');
+      const fd = new FormData(contactForm);
+
+      // Silently ignore spam bots filling the hidden honeypot field.
+      if (String(fd.get('website') || '').trim()) {
+        contactForm.reset();
+        return;
+      }
+
+      const name = String(fd.get('nombre') || '').trim().slice(0, 120);
+      const email = String(fd.get('email') || '').trim().slice(0, 200);
+      const subject = String(fd.get('asunto') || '').trim().slice(0, 160);
+      const message = String(fd.get('mensaje') || '').trim().slice(0, 5000);
+
+      const showStatus = (text, kind) => {
+        if (!statusEl) return;
+        statusEl.textContent = text;
+        statusEl.className = kind ? `is-${kind}` : '';
+      };
+
+      if (!name || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !subject || !message) {
+        showStatus('Completá todos los campos con un correo electrónico válido.', 'error');
+        return;
+      }
+
+      if (!db) {
+        showStatus(`No se pudo conectar con la casilla ahora. Podés escribir directo a ${CONTACT_EMAIL}.`, 'error');
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Enviando…';
+      }
+      showStatus('Enviando tu mensaje…', '');
+
+      try {
+        await addDoc(collection(db, 'contactMessages'), {
+          name,
+          email,
+          subject,
+          message,
+          status: 'unread',
+          day: todayKey(),
+          createdAt: serverTimestamp(),
+        });
+        contactForm.reset();
+        showStatus('Mensaje enviado. Lo recibimos en la casilla de La Gravedad de los Vivos.', 'success');
+        recordEvent('contact_prepare', 'contacto', subject.slice(0, 80) || 'Mensaje enviado');
+        if (isVerifiedAdmin && messagesLoaded) {
+          loadMessages();
+        }
+      } catch (err) {
+        console.error('Contact message submit failed:', err instanceof Error ? err.message : String(err));
+        showStatus(`No se pudo enviar el mensaje. Probá de nuevo o escribí a ${CONTACT_EMAIL}.`, 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Enviar mensaje';
+        }
+      }
     });
   }
 }
@@ -459,6 +544,28 @@ function applySiteConfig(cfg) {
   const footerBottom = document.querySelector('#site-footer .footer-bottom');
   if (footerBottom) footerBottom.textContent = cfg.footerNote;
 
+  const waUrl = buildWaUrl(cfg.whatsappNumber, cfg.whatsappMessage);
+  const waFloat = document.getElementById('wa-float');
+  if (waFloat) {
+    if (waUrl) {
+      waFloat.setAttribute('href', waUrl);
+      waFloat.hidden = false;
+    } else {
+      waFloat.hidden = true;
+    }
+  }
+  const footerWa = document.getElementById('footer-wa-link');
+  if (footerWa) {
+    const digits = normalizeWaNumber(cfg.whatsappNumber);
+    if (waUrl) {
+      footerWa.setAttribute('href', waUrl);
+      footerWa.textContent = `WhatsApp: ${digits.replace(/^549/, '')} ↗`;
+      footerWa.hidden = false;
+    } else {
+      footerWa.hidden = true;
+    }
+  }
+
   if (typeof window.setLaGravedadTracks === 'function' && Array.isArray(cfg.tracks) && cfg.tracks.length > 0) {
     window.setLaGravedadTracks(cfg.tracks);
   }
@@ -530,8 +637,9 @@ function startAdminSignIn() {
       if (cred?.user) {
         currentUser = cred.user;
         isVerifiedAdmin = await checkAdminStatus(cred.user);
-        if (isVerifiedAdmin && adminOpen && activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) {
-          await loadAnalytics();
+        if (isVerifiedAdmin && adminOpen) {
+          if (activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) await loadAnalytics();
+          if (!messagesLoaded && !messagesLoading) loadMessages();
         }
       }
     })
@@ -547,7 +655,7 @@ function startAdminSignIn() {
 
 async function checkAdminStatus(user) {
   if (!user || !user.emailVerified) return false;
-  if (String(user.email || '').toLowerCase() === ADMIN_EMAIL) return true;
+  if (ADMIN_EMAILS.includes(String(user.email || '').toLowerCase())) return true;
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
     return snap.exists();
@@ -562,9 +670,20 @@ async function loadAnalytics() {
   render();
   const path = 'analyticsEvents';
   try {
-    const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(500));
+    const q = query(
+      collection(db, path),
+      where('day', '>=', '2000-01-01'),
+      orderBy('day', 'desc'),
+      limit(500)
+    );
     const snap = await getDocs(q);
-    analyticsRows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    analyticsRows = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => {
+        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return tb - ta;
+      });
     analyticsLoaded = true;
   } catch (error) {
     try {
@@ -575,6 +694,73 @@ async function loadAnalytics() {
   } finally {
     analyticsLoading = false;
     render();
+  }
+}
+
+async function loadMessages() {
+  if (!isVerifiedAdmin || !db) return;
+  messagesLoading = true;
+  render();
+  const path = 'contactMessages';
+  try {
+    const q = query(
+      collection(db, path),
+      where('day', '>=', '2000-01-01'),
+      orderBy('day', 'desc'),
+      limit(200)
+    );
+    const snap = await getDocs(q);
+    messagesRows = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => {
+        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return tb - ta;
+      });
+    messagesLoaded = true;
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.LIST, path);
+    } catch {
+      notice = { type: 'error', text: 'No se pudo cargar la casilla de mensajes. Verificá tus permisos.' };
+    }
+  } finally {
+    messagesLoading = false;
+    render();
+  }
+}
+
+async function setMessageStatus(id, status) {
+  if (!isVerifiedAdmin || !db || !id) return;
+  try {
+    await updateDoc(doc(db, 'contactMessages', id), { status });
+    messagesRows = messagesRows.map((m) => (m.id === id ? { ...m, status } : m));
+    render();
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.UPDATE, `contactMessages/${id}`);
+    } catch {
+      notice = { type: 'error', text: 'No se pudo actualizar el estado del mensaje.' };
+      render();
+    }
+  }
+}
+
+async function deleteMessage(id) {
+  if (!isVerifiedAdmin || !db || !id) return;
+  confirmDeleteMsgId = null;
+  try {
+    await deleteDoc(doc(db, 'contactMessages', id));
+    messagesRows = messagesRows.filter((m) => m.id !== id);
+    notice = { type: 'success', text: 'Mensaje eliminado.' };
+    render();
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.DELETE, `contactMessages/${id}`);
+    } catch {
+      notice = { type: 'error', text: 'No se pudo eliminar el mensaje.' };
+      render();
+    }
   }
 }
 
@@ -620,6 +806,8 @@ async function saveSiteConfig() {
     bookTitle: sanitized.bookTitle.slice(0, 120),
     bookSubtitle: sanitized.bookSubtitle.slice(0, 160),
     footerNote: sanitized.footerNote.slice(0, 240),
+    whatsappNumber: normalizeWaNumber(sanitized.whatsappNumber),
+    whatsappMessage: sanitized.whatsappMessage.slice(0, 240),
     videos: sanitized.videos.slice(0, 20),
     tracks: sanitized.tracks.slice(0, 30),
     updatedBy: currentUser.uid,
@@ -913,6 +1101,15 @@ function renderEditorTab() {
     ]),
   ]);
 
+  const contactCard = el('div', { className: 'admin-card' }, [
+    el('h4', { textContent: 'WhatsApp flotante y contacto' }),
+    el('div', { className: 'admin-form-grid' }, [
+      makeField('Número de WhatsApp (solo dígitos, con código de país)', draftConfig.whatsappNumber, (v) => (draftConfig.whatsappNumber = normalizeWaNumber(v)), { maxLength: 20, placeholder: '5491133672920' }),
+      makeField('Mensaje inicial de WhatsApp', draftConfig.whatsappMessage, (v) => (draftConfig.whatsappMessage = v), { maxLength: 240, placeholder: 'Hola, te escribo desde La Gravedad de los Vivos.' }),
+    ]),
+    el('p', { className: 'admin-muted', textContent: `Los mensajes enviados desde el formulario se guardan en la pestaña Mensajes. Dejá el número vacío si querés ocultar el botón flotante.` }),
+  ]);
+
   const videosCard = el('div', { className: 'admin-card' }, [
     el('div', { className: 'admin-card-head' }, [
       el('h4', { textContent: `Videos de YouTube (${draftConfig.videos.length}/20)` }),
@@ -1037,11 +1234,165 @@ function renderEditorTab() {
 
   return el('div', { className: 'admin-stack' }, [
     actions,
+    contactCard,
     textsCard,
     mediaCard,
     videosCard,
     tracksCard,
   ]);
+}
+
+function renderMessagesTab() {
+  if (messagesLoading) {
+    return el('p', { className: 'admin-muted', textContent: 'Cargando mensajes…' });
+  }
+
+  const unreadCount = messagesRows.filter((m) => m.status === 'unread').length;
+  const filtered =
+    messageFilter === 'all' ? messagesRows : messagesRows.filter((m) => m.status === messageFilter);
+
+  const filterDefs = [
+    ['all', `Todos (${messagesRows.length})`],
+    ['unread', `Sin leer (${unreadCount})`],
+    ['read', `Leídos (${messagesRows.filter((m) => m.status === 'read').length})`],
+    ['archived', `Archivados (${messagesRows.filter((m) => m.status === 'archived').length})`],
+  ];
+
+  const toolbar = el('div', { className: 'admin-toolbar' }, [
+    el(
+      'div',
+      { className: 'admin-filter-bar' },
+      filterDefs.map(([key, label]) =>
+        el('button', {
+          type: 'button',
+          className: messageFilter === key ? 'admin-filter-btn active' : 'admin-filter-btn',
+          textContent: label,
+          onclick: () => {
+            messageFilter = key;
+            render();
+          },
+        })
+      )
+    ),
+    el('button', {
+      type: 'button',
+      className: 'admin-btn-secondary',
+      textContent: 'Actualizar',
+      onclick: () => loadMessages(),
+    }),
+  ]);
+
+  if (filtered.length === 0) {
+    return el('div', { className: 'admin-stack' }, [
+      toolbar,
+      el('p', {
+        className: 'admin-muted',
+        textContent:
+          messagesRows.length === 0
+            ? 'Todavía no recibiste mensajes en la casilla.'
+            : 'No hay mensajes en esta vista.',
+      }),
+    ]);
+  }
+
+  const statusText = { unread: 'Sin leer', read: 'Leído', archived: 'Archivado' };
+
+  const list = el(
+    'div',
+    { className: 'admin-msg-list' },
+    filtered.map((m) => {
+      const dt = m.createdAt?.toDate ? m.createdAt.toDate() : null;
+      const dateStr = dt
+        ? `${m.day || ''} · ${dt.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+        : String(m.day || '');
+      const replyHref = `mailto:${encodeURIComponent(String(m.email || ''))}?subject=${encodeURIComponent('Re: ' + String(m.subject || 'Consulta'))}`;
+
+      const actionButtons = [
+        el('a', {
+          href: replyHref,
+          className: 'admin-btn-primary',
+          textContent: 'Responder por correo',
+          style: 'text-decoration:none',
+        }),
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-secondary',
+          textContent: m.status === 'unread' ? 'Marcar como leído' : 'Marcar sin leer',
+          onclick: () => setMessageStatus(m.id, m.status === 'unread' ? 'read' : 'unread'),
+        }),
+      ];
+
+      if (m.status !== 'archived') {
+        actionButtons.push(
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            textContent: 'Archivar',
+            onclick: () => setMessageStatus(m.id, 'archived'),
+          })
+        );
+      }
+
+      if (confirmDeleteMsgId === m.id) {
+        actionButtons.push(
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-danger',
+            textContent: 'Confirmar borrado',
+            onclick: () => deleteMessage(m.id),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            textContent: 'Cancelar',
+            onclick: () => {
+              confirmDeleteMsgId = null;
+              render();
+            },
+          })
+        );
+      } else {
+        actionButtons.push(
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-danger',
+            textContent: 'Eliminar',
+            onclick: () => {
+              confirmDeleteMsgId = m.id;
+              render();
+            },
+          })
+        );
+      }
+
+      return el(
+        'article',
+        { className: m.status === 'unread' ? 'admin-msg-card is-unread' : 'admin-msg-card' },
+        [
+          el('div', { className: 'admin-msg-top' }, [
+            el('div', {}, [
+              el('h4', { className: 'admin-msg-subject', textContent: m.subject || 'Sin asunto' }),
+              el('div', { className: 'admin-msg-meta' }, [
+                el('span', { textContent: m.name || 'Visitante' }),
+                el('span', { 'aria-hidden': 'true', textContent: '·' }),
+                el('a', { href: `mailto:${encodeURIComponent(String(m.email || ''))}`, textContent: m.email || '' }),
+                el('span', { 'aria-hidden': 'true', textContent: '·' }),
+                el('span', { textContent: dateStr }),
+              ]),
+            ]),
+            el('span', {
+              className: `admin-msg-state is-${m.status || 'unread'}`,
+              textContent: statusText[m.status] || 'Sin leer',
+            }),
+          ]),
+          el('p', { className: 'admin-msg-body', textContent: m.message || '' }),
+          el('div', { className: 'admin-msg-actions' }, actionButtons),
+        ]
+      );
+    })
+  );
+
+  return el('div', { className: 'admin-stack' }, [toolbar, list]);
 }
 
 function render() {
@@ -1056,8 +1407,9 @@ function render() {
       textContent: adminOpen ? 'Cerrar administración ×' : 'Administración',
       onclick: () => {
         adminOpen = !adminOpen;
-        if (adminOpen && isVerifiedAdmin && !analyticsLoaded && activeTab === 'analytics') {
-          loadAnalytics();
+        if (adminOpen && isVerifiedAdmin) {
+          if (!analyticsLoaded && !analyticsLoading && activeTab === 'analytics') loadAnalytics();
+          if (!messagesLoaded && !messagesLoading) loadMessages();
         }
         render();
       },
@@ -1167,10 +1519,15 @@ function render() {
       onclick: () => {
         analyticsLoaded = false;
         analyticsRows = [];
+        messagesLoaded = false;
+        messagesRows = [];
         signOut(auth);
       },
     }),
   ]);
+
+  const unreadBadge = messagesRows.filter((m) => m.status === 'unread').length;
+  const messagesLabel = unreadBadge > 0 ? `Mensajes (${unreadBadge})` : 'Mensajes';
 
   const tabs = el('div', { className: 'admin-tabs', role: 'tablist' }, [
     el('button', {
@@ -1181,7 +1538,19 @@ function render() {
       textContent: 'Analíticas',
       onclick: () => {
         activeTab = 'analytics';
-        if (!analyticsLoaded) loadAnalytics();
+        if (!analyticsLoaded && !analyticsLoading) loadAnalytics();
+        else render();
+      },
+    }),
+    el('button', {
+      type: 'button',
+      role: 'tab',
+      'aria-selected': String(activeTab === 'messages'),
+      className: activeTab === 'messages' ? 'admin-tab active' : 'admin-tab',
+      textContent: messagesLabel,
+      onclick: () => {
+        activeTab = 'messages';
+        if (!messagesLoaded && !messagesLoading) loadMessages();
         else render();
       },
     }),
@@ -1199,7 +1568,14 @@ function render() {
     }),
   ]);
 
-  panel.append(header, tabs, activeTab === 'analytics' ? renderAnalyticsTab() : renderEditorTab());
+  const content =
+    activeTab === 'analytics'
+      ? renderAnalyticsTab()
+      : activeTab === 'messages'
+        ? renderMessagesTab()
+        : renderEditorTab();
+
+  panel.append(header, tabs, content);
   root.append(panel);
 }
 
@@ -1225,8 +1601,13 @@ async function init() {
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       isVerifiedAdmin = user ? await checkAdminStatus(user) : false;
-      if (isVerifiedAdmin && adminOpen && activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) {
-        await loadAnalytics();
+      if (isVerifiedAdmin && adminOpen) {
+        if (activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) {
+          await loadAnalytics();
+        }
+        if (!messagesLoaded && !messagesLoading) {
+          loadMessages();
+        }
       }
       render();
     });
