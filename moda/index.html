@@ -143,9 +143,29 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 }
 </style>
 <style>@supports not (aspect-ratio:1){.MO0{--ratio:0.313889}.MO1{--ratio:0.296400}.CA0{--ratio:0.378875}.CA1{--ratio:0.296400}.TC0{--ratio:0.404598}.TC1{--ratio:0.296400}.LA0{--ratio:0.296400}.LA1{--ratio:0.296400}.ET0{--ratio:0.291874}.ET1{--ratio:0.291874}.EE0{--ratio:0.291874}.EE1{--ratio:0.291874}.LI0{--ratio:0.330933}.LI1{--ratio:0.330933}.look{width:calc(var(--ratio) * min(44vw,580px))}article .look{width:calc(var(--ratio) * 520px)}#book .look{width:calc(var(--ratio) * 580px)}dialog .look{width:calc(var(--ratio) * 65vh)}}</style>
-</head><body>
+<style>
+.fa-main{display:grid;grid-template-columns:1fr 1.1fr;gap:3vw;align-items:center;padding:18px 0}
+.fa-copy h1{font-size:clamp(45px,7.2vw,110px);line-height:.95;margin:16px 0;letter-spacing:-.065em}
+.fa-copy h2{margin:24px 0 0;font-size:clamp(23px,3vw,44px)}#fa-title{margin:0 0 18px}
+.fa-photo{position:relative;max-width:650px;width:100%;justify-self:center}
+#frecuencia img{width:100%;height:auto;display:block;border-radius:3px}
+.fa-photo button{position:absolute;top:46%;width:40px;height:44px;padding:0;background:#101010cf;color:white;font-size:20px}
+#fa-prev{left:6px}#fa-next{right:6px}.fa-more{display:inline-block;padding:12px}
+.fa-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.fa-list button{padding:4px;background:#191919;color:white;white-space:normal;border:1px solid #333}
+.fa-list button[aria-pressed=true]{border-color:#ed3541;box-shadow:0 0 0 1px #ed3541}
+.fa-list span{display:block;padding:7px 0;font-size:14px}.fa-note{font-size:13px}
+@media(max-width:740px){.fa-main,.fa-copy{display:contents}#frecuencia{display:flex;flex-direction:column;padding-top:12px}
+.fa-copy h1{font-size:9vw;margin:6px 0}.fa-copy h1 br{display:none}.fa-copy h1 br:after{content:" "}.fa-copy h1 br+span{margin-left:.2em}
+.fa-copy>p{font-size:13px;margin:0 0 10px}.fa-photo{order:1}.fa-list{order:2;gap:5px;margin-top:9px}.fa-list span{display:none}.fa-list button{padding:2px}
+.fa-copy div{order:3}.fa-copy h2{margin-top:12px}#fa-title{margin-bottom:8px}.fa-copy a{order:4;text-align:center}.fa-note{order:5;margin:0;text-align:center}}
+</style></head><body>
 <header><a href="./"><b>GRAVEDAD<em>●</em></b></a><nav><a href="#book">Book</a><a href="probador.html">Probador ↗</a><button id="cart">Bolsa (0)</button></nav></header>
-<main><section class="hero"><div><small><em>●</em> Drop 01 / Verano 26–27</small><h1>El rock<br>también<br>se viste<em>.</em></h1><a class="cta" href="#shop">Ver colección ↓</a></div><div class="gallery"><div class="look MO0"></div><div class="look CA1"></div><div class="look ET0"></div></div></section>
+<main><section id="frecuencia" aria-label="Frecuencia Argentina">
+<div class="fa-main"><div class="fa-copy"><small><em>●</em> GRAVEDAD / VOL. 01</small><h1>Frecuencia<br><span>Argentina</span><em>.</em></h1><p>Homenajes al rock nacional · Remeras oversize</p><div aria-live="polite"><h2 id="fa-name">Charly García</h2><p id="fa-title">Ciudad de teclas</p></div><a id="fa-order" class="cta" target="_blank" rel="noopener" href="https://wa.me/5491133672920?text=Consulta%20Charly">Consultar por WhatsApp ↗</a><a href="#shop" class="fa-more">Ver Drop 01 ↓</a></div>
+<div class="fa-photo"><a id="fa-full" href="artistas/charly.webp" target="_blank" rel="noopener"><img id="fa-img" src="artistas/charly.webp" alt="Remera de Charly García · Ciudad de teclas" fetchpriority="high"></a><button id="fa-prev" aria-label="Diseño anterior">←</button><button id="fa-next" aria-label="Diseño siguiente">→</button></div></div>
+<div class="fa-list"><button data-title="Ciudad de teclas" aria-pressed="true"><img src="artistas/charly.webp" alt=""><span>Charly García</span></button><button data-title="Jardín eléctrico" aria-pressed="false"><img src="artistas/spinetta.webp" alt=""><span>Luis Alberto Spinetta</span></button><button data-title="La multitud" aria-pressed="false"><img src="artistas/indio.webp" alt=""><span>Indio Solari</span></button><button data-title="Esquina del Abasto" aria-pressed="false"><img src="artistas/luca.webp" alt=""><span>Luca Prodan</span></button><button data-title="Motor de blues" aria-pressed="false"><img src="artistas/pappo.webp" alt=""><span>Pappo</span></button></div>
+<p class="fa-note">Imágenes ilustrativas · Consultá precio, talles y disponibilidad.</p></section>
 <hr><section id="shop">
 <div class="shop-head"><div><small>Buenos Aires / Precios en ARS</small><h2>Armá tu combo</h2></div><p class="shop-combo">Remera + tote <strong>$48.000</strong> · Remera + gorra <strong>$52.000</strong> · −$6.000 por par</p></div>
 <details class="shop-note"><summary>Sobre las fotos y el probador</summary><p>Los looks del book y del probador son referencias de estilo. La compra incluye únicamente el artículo indicado en cada ficha. Consultá por fotos finales y medidas antes de encargar. <a href="probador.html">Abrir probador conceptual ↗</a></p></details>
@@ -168,6 +188,21 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 <footer><a href="/">← La Gravedad de los Vivos</a><div style="display:flex;gap:14px;align-items:center"><a href="/#admin" style="color:#888;font-size:12px">Admin</a><a href="https://wa.me/5491133672920" target="_blank" rel="noopener">WhatsApp ↗</a></div></footer>
 <dialog id="bag"><div class="line"><h2>Tu bolsa</h2><button onclick="bag.close()">Cerrar ×</button></div><div id="items"></div></dialog>
 <script>
+(()=>{
+ const get=id=>document.getElementById('fa-'+id),choices=[...document.querySelectorAll('.fa-list button')];let current=0;
+ function select(i){
+ current=(i+choices.length)%choices.length;
+ const btn=choices[current],name=btn.textContent.trim(),title=btn.dataset.title;
+ choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===current)));
+ get('img').src=get('full').href=btn.querySelector('img').src;
+ get('img').alt='Remera de '+name+' · '+title;
+ get('name').textContent=name;get('title').textContent=title;
+ get('order').href='https://wa.me/5491133672920?text='+encodeURIComponent('Hola GRAVEDAD, ¿me pasás precio, talles y disponibilidad de la remera '+name+' · '+title+' de Frecuencia Argentina?')
+ }
+ choices.forEach((b,i)=>{b.setAttribute('aria-label',b.textContent);b.onclick=()=>select(i)});
+ get('prev').onclick=()=>select(current-1);get('next').onclick=()=>select(current+1);select(0)
+})();
+</script><script>
 const [cart,items,filters,grid,bag]=['cart','items','filters','grid','bag'].map(id=>document.getElementById(id));
 const products=
 {"GRV-D01-REM-OVS-NEG-MO": {"item": "Remera Oversize", "color": "Negro", "name": "Manual de la Oscuridad", "sizes": {"S": 1, "M": 2, "L": 2, "XL": 1}, "price": 38000}, "GRV-D01-REM-OVS-NEG-ET": {"item": "Remera Oversize", "color": "Negro", "name": "El Testigo", "sizes": {"S": 1, "M": 2, "L": 2, "XL": 1}, "price": 38000}, "GRV-D01-REM-OVS-NEG-CA": {"item": "Remera Oversize", "color": "Negro", "name": "Callejón", "sizes": {"M": 2, "L": 2, "XL": 2}, "price": 38000}, "GRV-D01-REM-OVS-GPL-TC": {"item": "Remera Oversize", "color": "Gris Plomo", "name": "Títere del Cable", "sizes": {"S": 1, "M": 2, "L": 2, "XL": 1}, "price": 38000}, "GRV-D01-REM-OVS-GPL-LA": {"item": "Remera Oversize", "color": "Gris Plomo", "name": "Laberinto", "sizes": {"M": 2, "L": 2, "XL": 2}, "price": 38000}, "GRV-D01-MUS-BOX-NEG-EE": {"item": "Musculosa Boxy", "color": "Negro", "name": "El Ente", "sizes": {"S": 1, "M": 2, "L": 1, "XL": 1}, "price": 30000}, "GRV-D01-MUS-BOX-NEG-MO": {"item": "Musculosa Boxy", "color": "Negro", "name": "Manual de la Oscuridad", "sizes": {"M": 2, "L": 2, "XL": 1}, "price": 30000}, "GRV-D01-CAM-MC-NEG-LI": {"item": "Camisa Manga Corta", "color": "Negro", "name": "Lisa / Solo etiqueta", "sizes": {"M": 2, "L": 2, "XL": 2}, "price": 44000}, "GRV-D01-GOR-DAD-NEG-MO": {"item": "Gorra Dad Hat/Trucker", "color": "Negro", "name": "Manual de la Oscuridad", "sizes": {"TU": 5}, "price": 20000}, "GRV-D01-GOR-DAD-NEG-ET": {"item": "Gorra Dad Hat/Trucker", "color": "Negro", "name": "El Testigo", "sizes": {"TU": 5}, "price": 20000}, "GRV-D01-TOT-LNZ-CRU-CA": {"item": "Tote Bag Lienzo Pesado", "color": "Crudo", "name": "Callejón", "sizes": {"TU": 5}, "price": 16000}, "GRV-D01-TOT-LNZ-CRU-LA": {"item": "Tote Bag Lienzo Pesado", "color": "Crudo", "name": "Laberinto", "sizes": {"TU": 5}, "price": 16000}};
@@ -365,3 +400,4 @@ for(const dialog of document.querySelectorAll('dialog')){
 }
 cart.onclick=()=>{lastOrderResult=null;bag.showModal();render()};show('TOD');render()
 </script><script type="module" src="moda-firebase.js"></script></body></html>
+
