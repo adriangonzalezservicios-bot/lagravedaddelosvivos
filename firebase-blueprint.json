@@ -97,7 +97,7 @@
     },
     "AnalyticsEvent": {
       "title": "AnalyticsEvent",
-      "description": "Privacy-safe anonymous interaction event recorded without PII for admin analytics.",
+      "description": "Privacy-safe anonymous interaction event recorded without PII for admin analytics, including main site and Moda storefront traffic.",
       "type": "object",
       "properties": {
         "eventType": {
@@ -113,12 +113,18 @@
             "book_download",
             "track_play",
             "player_mode",
-            "contact_prepare"
+            "contact_prepare",
+            "moda_view",
+            "probador_view",
+            "moda_product_open",
+            "moda_add_bag",
+            "moda_order_submit",
+            "moda_wa_click"
           ]
         },
         "section": {
           "type": "string",
-          "enum": ["inicio", "videos", "comic", "libro", "musica", "contacto"]
+          "enum": ["inicio", "videos", "comic", "libro", "musica", "contacto", "moda", "probador"]
         },
         "label": {
           "type": "string",
@@ -168,6 +174,67 @@
         }
       },
       "required": ["name", "email", "subject", "message", "status", "day", "createdAt"]
+    },
+    "ModaOrder": {
+      "title": "ModaOrder",
+      "description": "Customer order submitted from the Moda storefront bag. Contains customer PII; write-only on create (pending only) for public shoppers, and readable/listable/status-updatable/deletable strictly by verified admins.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30,
+          "pattern": "^[0-9+\\-\\s()]+$"
+        },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "customerCity": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of purchased garment line items (1 to 30)."
+        },
+        "subtotal": { "type": "integer" },
+        "discount": { "type": "integer" },
+        "total": { "type": "integer" },
+        "itemCount": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "shipped", "delivered", "cancelled"]
+        },
+        "day": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "customerCity",
+        "notes",
+        "items",
+        "subtotal",
+        "discount",
+        "total",
+        "itemCount",
+        "status",
+        "day",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -186,6 +253,10 @@
     "/contactMessages/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
       "description": "Public write-only contact inbox messages; read, list, status update, and delete restricted strictly to verified admins."
+    },
+    "/modaOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/ModaOrder" },
+      "description": "Public write-only Moda orders with customer contact details; read, list, status update, and delete restricted strictly to verified admins."
     }
   }
 }

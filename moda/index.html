@@ -1,44 +1,163 @@
-<!doctype html><html lang="es-AR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GRAVEDAD • Drop 01</title>
+<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GRAVEDAD • Drop 01</title>
 <link rel="stylesheet" href="book.css">
 <style>
-*{box-sizing:border-box}body{background:#101010;color:#f6f3eb;margin:0;font:16px Arial}header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header,footer,main{padding:20px 5vw}header{position:sticky;top:0;background:#101010fa;z-index:2;border-bottom:1px solid #333}a,button,select{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button,select,.cta{padding:12px;background:#222;border:1px solid #454545;border-radius:3px}button:hover,.cta:hover,[aria-pressed=true]{background:#eee;color:#111}b{font-weight:1000;letter-spacing:-1px}em{color:#fa3838;font-style:normal}.hero{display:grid;grid-template-columns:1fr 45%;align-items:center;gap:4%;padding:3vw 0}.gallery{display:flex;height:min(44vw,580px);overflow:hidden;justify-content:center;background:#d4d1c9}.look{height:100%;flex:none;background-repeat:no-repeat}h1{font-size:8vw;line-height:.89;letter-spacing:-.075em;margin:25px 0 40px}small,summary{font:12px monospace;text-transform:uppercase;letter-spacing:1px}p{color:#bbb;line-height:1.5}.cta{display:inline-block;background:#e32630;color:white;border:none;font-weight:bold;padding:16px 22px}#filters{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0}#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:30px 14px}article{min-width:0;display:flex;flex-direction:column;gap:10px}article .gallery{height:min(32vw,435px);margin-bottom:6px}article b{font-size:21px;margin-bottom:auto}article button{flex:1}dialog{color:inherit;background:#181818;padding:24px;border:1px solid #444;width:min(480px,96vw)}dialog::backdrop{background:#000b}hr{border:0;border-bottom:1px solid #444;margin:20px 0}footer{margin-top:50px;border-top:1px solid #333}#shop{scroll-margin-top:95px}summary{cursor:pointer}
-@media(max-width:820px){#grid{grid-template-columns:1fr 1fr}article .gallery{height:65vw}.hero{grid-template-columns:1fr;gap:22px}.hero .gallery{height:85vw}h1{font-size:15vw;margin:15px 0 22px}header,nav,button,select{font-size:14px}button,select{padding:10px 7px}article b{font-size:18px}article .line{gap:4px;flex-wrap:wrap}small{font-size:11px}}
-</style>
-<style>
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-input{font:inherit;color:inherit;border:1px solid #444;background:#171717;padding:12px;min-width:0;flex:1 1 190px}
-.tools select{max-width:100%}#status{margin:12px 0 24px}
-article{position:relative}article .gallery{width:100%;border:0;padding:0;cursor:zoom-in}
-article .gallery:hover{background:#bbb}.heart{position:absolute;top:8px;right:8px;font-size:24px;padding:3px 8px;background:#111;color:white}
-.heart[aria-pressed=true]{color:#ff4650;background:#111}
-dialog{position:fixed;inset:0;margin:auto;height:fit-content;z-index:5}dialog:not([open]){display:none}dialog{max-height:90vh;overflow:auto}dialog .gallery{height:min(45vh,90vw);margin:15px 0}
-#detail h2{margin:16px 0 8px}.sizes{display:flex;gap:8px;margin:18px 0}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#101010;color:#f6f3eb;margin:0;font:15px/1.45 system-ui,-apple-system,Arial,sans-serif}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer,main{padding:14px 4vw}
+header{position:sticky;top:0;height:54px;padding:0 4vw;background:#101010f5;backdrop-filter:blur(10px);z-index:10;border-bottom:1px solid #2b2b2b}
+header button{padding:6px 12px;font-size:13px}
+a,button,select,input{font:inherit;color:inherit}
+a,button,select{cursor:pointer;text-decoration:none}
+button,select,.cta{padding:8px 12px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:3px;transition:background .15s,border-color .15s,color .15s}
+button:hover,.cta:hover,[aria-pressed=true]{background:#f0ece4;color:#111;border-color:#f0ece4}
+button:disabled{opacity:.42;cursor:default}
+b{font-weight:900;letter-spacing:-.04em}
+em{color:#fa3838;font-style:normal}
+small,summary{font:11px ui-monospace,SFMono-Regular,monospace;text-transform:uppercase;letter-spacing:.08em}
+p{color:#b8b8b8;line-height:1.5;margin:8px 0}
+hr{border:0;border-bottom:1px solid #2a2a2a;margin:18px 0}
+summary{cursor:pointer}
+.cta{display:inline-block;background:#e32630;color:#fff;border:0;font-weight:700;padding:12px 20px}
+.cta:hover{background:#ff3b45;color:#fff}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:3vw;padding:18px 0 12px}
+.hero .gallery{height:auto;aspect-ratio:.92;max-height:78vh;width:100%;max-width:680px;margin-left:auto;border-radius:4px;gap:4px}
+h1{font-size:clamp(42px,6.8vw,108px);line-height:.88;letter-spacing:-.065em;margin:14px 0 24px}
+
+/* Lookbook galleries: width-driven aspect ratios preserve exact book.css sprite framing */
+.gallery{display:flex;overflow:hidden;justify-content:center;align-items:center;background:#d4d1c9;border-radius:4px;gap:4px}
+.look{height:100%;flex:none;background-repeat:no-repeat;transition:transform .35s cubic-bezier(.16,1,.3,1)}
+article .gallery{width:100%;height:auto;aspect-ratio:.72;border:0;padding:0;cursor:zoom-in;margin:0}
+article .gallery:hover{background:#dddbd4}
+article .gallery:hover .look{transform:scale(1.03)}
+
+/* Shop header & ultra-compact filter bar */
+#shop{scroll-margin-top:68px}
+.shop-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.shop-head h2{font-size:clamp(22px,2.4vw,30px);margin:2px 0;letter-spacing:-.03em}
+.shop-combo{font-size:13px;color:#ccc;margin:0}
+.shop-combo strong{color:#fff}
+.shop-note{padding:4px 0 8px;border-bottom:0;margin:0}
+.shop-note summary{color:#9a9a9a;font-size:10px}
+.shop-note p{font-size:12px;margin:6px 0}
+.shop-note a{font-size:12px;text-decoration:underline;color:#eee}
+
+.filter-bar{position:sticky;top:54px;z-index:8;background:#101010f2;backdrop-filter:blur(8px);padding:8px 0;margin:4px 0 16px;border-top:1px solid #242424;border-bottom:1px solid #242424;display:flex;flex-direction:column;gap:6px}
+.filter-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#filters{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:1px 0;min-width:0}
+#filters::-webkit-scrollbar{display:none}
+#filters button{font-size:11.5px;padding:4px 9px;height:26px;line-height:1;white-space:nowrap;flex:none;border-radius:2px;background:#181818;border-color:#303030;color:#d0d0d0}
+#filters button[aria-pressed=true]{background:#f0ece4;color:#111;border-color:#f0ece4;font-weight:600}
+#status{font:11px ui-monospace,SFMono-Regular,monospace;color:#8c8c8c;white-space:nowrap;flex:none;margin:0}
+
+.tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
+.tools input,.tools select,.tools button{height:28px;font-size:11.5px;padding:0 8px;line-height:1;border-radius:2px;background:#161616;border:1px solid #303030;color:#e6e6e6}
+.tools input{flex:1 1 130px;min-width:100px;max-width:240px}
+.tools input::placeholder{color:#7a7a7a}
+.tools select{flex:0 1 auto;min-width:0;padding-right:4px}
+.tools button{flex:none;white-space:nowrap}
+.tools .heart-filter[aria-pressed=true]{color:#ff4650;background:#1b1516;border-color:#7a3338}
+
+/* Larger 3-col desktop, 2-col tablet, 1-col mobile product grid */
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 18px}
+article{min-width:0;display:flex;flex-direction:column;gap:6px;position:relative}
+.heart{position:absolute;top:8px;right:8px;font-size:18px;line-height:1;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#111111cc;color:#fff;border:1px solid #ffffff26;border-radius:50%;z-index:1}
+.heart:hover{background:#111;color:#fff}
+.heart[aria-pressed=true]{color:#ff4650;background:#111;border-color:#ff465066}
+.card-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:2px}
+.card-type{font-size:12.5px;color:#9d9d9d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-sizes{font:10.5px ui-monospace,SFMono-Regular,monospace;color:#858585;white-space:nowrap}
+article b{font-size:17px;line-height:1.25;letter-spacing:-.02em;margin-bottom:auto;overflow-wrap:anywhere}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.card-foot strong{font-size:15px}
+.card-foot button{padding:6px 11px;font-size:12px;border-radius:2px;flex:none}
+
+/* Editorial Book section */
+#book{scroll-margin-top:68px;background:#161616;padding:24px;margin:48px 0;border-radius:4px}
+#book .gallery{height:auto;aspect-ratio:.72;max-height:min(82vh,760px);width:100%;max-width:540px;margin:0 auto;background:#d4d1c9}
+#book h2{font-size:clamp(26px,3.6vw,52px);letter-spacing:-.04em;margin:10px 0}
+#book p{max-width:520px;font-size:14.5px}
+@media(min-width:860px){#book{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:4vw;align-items:center}}
+
+/* Dialogs: wide lightbox for product detail */
+dialog{color:inherit;background:#161616;padding:20px;border:1px solid #3c3c3c;border-radius:6px;position:fixed;inset:0;margin:auto;height:fit-content;max-height:92vh;overflow:auto;z-index:20}
+dialog:not([open]){display:none}
+dialog::backdrop{background:#000c}
+#bag{width:min(460px,95vw)}
+#detail{width:min(940px,95vw)}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:start;margin-top:12px}
+.detail-media{display:flex;flex-direction:column;gap:8px}
+#detail .gallery{width:100%;height:auto;aspect-ratio:.72;max-height:76vh;margin:0 auto;background:#d4d1c9;cursor:default}
+#detail .gallery.single{aspect-ratio:.42;max-width:min(100%,380px);max-height:76vh}
+.view-toggle{display:flex;gap:5px;justify-content:center}
+.view-toggle button{padding:5px 10px;font-size:11.5px;border-radius:2px}
+#detail h2{margin:10px 0 6px;font-size:clamp(22px,2.6vw,32px);letter-spacing:-.03em}
+.sizes{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.sizes button{padding:7px 12px;font-size:13px}
 #detail .cta,#items .cta{width:100%;text-align:center}
-#book{scroll-margin-top:92px;background:#191919;padding:24px;margin:55px 0}
-#book .gallery{height:min(58vw,500px);background:#282725}
-#book h2{font-size:clamp(28px,4vw,62px);letter-spacing:-.05em;margin:12px 0}
-#book p{max-width:560px}#book .look{max-width:50%}
-@media(min-width:810px){#book{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}}
-details{padding:16px 0;border-bottom:1px solid #333}button:disabled{opacity:.48;cursor:default}
-@media(max-width:580px){header{padding:14px 3vw}nav{gap:7px}nav a{font-size:13px}.tools select{flex:auto;min-width:0;width:42%}#book{padding:14px}#book .gallery{height:94vw;margin-bottom:20px}article b{overflow-wrap:anywhere}}
+.bag-form{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #2b2b2b}
+.bag-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bag-field{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#b8b8b8}
+.bag-field input,.bag-field textarea{background:#111;border:1px solid #3c3c3c;border-radius:3px;padding:7px 9px;font-size:13px;color:#fff;width:100%}
+.bag-field textarea{min-height:54px;resize:vertical}
+.bag-status{font-size:12.5px;margin:4px 0 0;color:#ccc}
+.bag-status.ok{color:#86efac}
+.bag-status.err{color:#fca5a5}
+.bag-wa-alt{display:inline-block;text-align:center;font-size:12px;color:#aaa;text-decoration:underline;margin-top:6px;width:100%}
+.bag-done{background:#132018;border:1px solid #28563a;border-radius:4px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.bag-done p{margin:0;color:#dcfce7;font-size:13px}
+@media(max-width:480px){.bag-form-grid{grid-template-columns:1fr}}
+
+details{padding:12px 0;border-bottom:1px solid #2b2b2b}
+footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
+
+@media(max-width:1080px){
+ #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+}
+@media(max-width:760px){
+ .hero{grid-template-columns:1fr;gap:16px;padding:10px 0 4px}
+ .hero .gallery{max-height:70vh;margin:0 auto}
+ h1{font-size:clamp(42px,13vw,68px);margin:10px 0 16px}
+ .detail-layout{grid-template-columns:1fr;gap:14px}
+ #detail .gallery{max-height:60vh;max-width:min(100%,420px)}
+ #detail .gallery.single{max-height:62vh;max-width:min(100%,290px)}
+ #book{padding:16px;margin:32px 0}
+ #book .gallery{max-height:72vh;margin-bottom:16px}
+ .filter-bar{top:54px;padding:6px 0}
+ .tools input{flex:1 1 100%;max-width:none}
+ .tools select{flex:1 1 0;min-width:0;font-size:11px;padding:0 4px}
+}
+@media(max-width:560px){
+ header{height:48px;padding:0 3vw}
+ main,footer{padding:12px 3.5vw}
+ nav{gap:8px}
+ nav a{font-size:13px}
+ header button{padding:5px 9px;font-size:12px}
+ .filter-bar{top:48px}
+ #grid{grid-template-columns:1fr;gap:26px}
+ article b{font-size:18px}
+ .shop-combo{font-size:12px}
+}
 </style>
-<style>@supports not (aspect-ratio:1){.MO0{--ratio:0.313889}.MO1{--ratio:0.296400}.CA0{--ratio:0.378875}.CA1{--ratio:0.296400}.TC0{--ratio:0.404598}.TC1{--ratio:0.296400}.LA0{--ratio:0.296400}.LA1{--ratio:0.296400}.ET0{--ratio:0.291874}.ET1{--ratio:0.291874}.EE0{--ratio:0.291874}.EE1{--ratio:0.291874}.LI0{--ratio:0.330933}.LI1{--ratio:0.330933}.look{width:calc(var(--ratio) * min(44vw,580px))}
-article .look{width:calc(var(--ratio) * min(32vw,435px))}
-#book .look{width:calc(var(--ratio) * min(58vw,500px))}
-dialog .look{width:calc(var(--ratio) * min(45vh,90vw))}
-@media(max-width:820px){.hero .look{width:calc(var(--ratio) * 85vw)}article .look{width:calc(var(--ratio) * 65vw)}}
-@media(max-width:580px){#book .look{width:calc(var(--ratio) * 94vw)}}}</style><header><a href="./"><b>GRAVEDAD<em>●</em></b></a><nav><a href="#book">Book</a><a href="probador.html">Probador ↗</a><button id="cart">Bolsa (0)</button></nav></header>
+<style>@supports not (aspect-ratio:1){.MO0{--ratio:0.313889}.MO1{--ratio:0.296400}.CA0{--ratio:0.378875}.CA1{--ratio:0.296400}.TC0{--ratio:0.404598}.TC1{--ratio:0.296400}.LA0{--ratio:0.296400}.LA1{--ratio:0.296400}.ET0{--ratio:0.291874}.ET1{--ratio:0.291874}.EE0{--ratio:0.291874}.EE1{--ratio:0.291874}.LI0{--ratio:0.330933}.LI1{--ratio:0.330933}.look{width:calc(var(--ratio) * min(44vw,580px))}article .look{width:calc(var(--ratio) * 520px)}#book .look{width:calc(var(--ratio) * 580px)}dialog .look{width:calc(var(--ratio) * 65vh)}}</style>
+</head><body>
+<header><a href="./"><b>GRAVEDAD<em>●</em></b></a><nav><a href="#book">Book</a><a href="probador.html">Probador ↗</a><button id="cart">Bolsa (0)</button></nav></header>
 <main><section class="hero"><div><small><em>●</em> Drop 01 / Verano 26–27</small><h1>El rock<br>también<br>se viste<em>.</em></h1><a class="cta" href="#shop">Ver colección ↓</a></div><div class="gallery"><div class="look MO0"></div><div class="look CA1"></div><div class="look ET0"></div></div></section>
-<hr><section id="shop"><small>Buenos Aires / Precios en ARS</small><h2>Armá tu combo</h2>Remera + tote $48.000 · Remera + gorra $52.000
-<p>Ahorrás $6.000 por cada par en la bolsa. Confirmamos disponibilidad y envío por WhatsApp.</p>
-<details><summary>Sobre las fotos y el probador</summary><p>Los looks del book y del probador son referencias de estilo. La compra incluye únicamente el artículo indicado en cada ficha. Consultá por fotos finales y medidas antes de encargar.</p><a href="probador.html">Abrir probador conceptual ↗</a></details>
-<div id="filters"></div><div class="tools">
-<input id="q" type="search" placeholder="Buscar prenda o estampa" aria-label="Buscar prenda o estampa">
-<select id="size" aria-label="Filtrar por talle"><option value="">Todos los talles</option><option>S</option><option>M</option><option>L</option><option>XL</option><option value="TU">Único</option></select>
-<select id="series" aria-label="Filtrar por serie"><option value="">Todas las series</option></select>
-<select id="sorter" aria-label="Orden de precios"><option value="0">Destacados</option><option value="1">Menor precio</option><option value="-1">Mayor precio</option></select>
-<button id="liked" aria-pressed="false">♡ Favoritos</button><button onclick="resetAll()">Limpiar</button></div>
-<div id="status" aria-live="polite"></div>
+<hr><section id="shop">
+<div class="shop-head"><div><small>Buenos Aires / Precios en ARS</small><h2>Armá tu combo</h2></div><p class="shop-combo">Remera + tote <strong>$48.000</strong> · Remera + gorra <strong>$52.000</strong> · −$6.000 por par</p></div>
+<details class="shop-note"><summary>Sobre las fotos y el probador</summary><p>Los looks del book y del probador son referencias de estilo. La compra incluye únicamente el artículo indicado en cada ficha. Consultá por fotos finales y medidas antes de encargar. <a href="probador.html">Abrir probador conceptual ↗</a></p></details>
+<div class="filter-bar">
+<div class="filter-row-top"><div id="filters"></div><span id="status" aria-live="polite"></span></div>
+<div class="tools">
+<input id="q" type="search" placeholder="Buscar..." aria-label="Buscar prenda o estampa">
+<select id="size" aria-label="Filtrar por talle"><option value="">Talle</option><option>S</option><option>M</option><option>L</option><option>XL</option><option value="TU">Único</option></select>
+<select id="series" aria-label="Filtrar por serie"><option value="">Serie</option></select>
+<select id="sorter" aria-label="Orden de precios"><option value="0">Orden</option><option value="1">Menor $</option><option value="-1">Mayor $</option></select>
+<button id="liked" class="heart-filter" aria-pressed="false" aria-label="Mostrar favoritos">♡ 0</button><button type="button" onclick="resetAll()" title="Limpiar filtros" aria-label="Limpiar filtros">Limpiar</button></div>
+</div>
 <div id="grid"></div></section><section id="book"></section>
 <h2>Antes de pedir</h2>
 <details><summary>¿Cómo elijo el talle?</summary><p>Medí una prenda que te quede bien, en plano. Anotá el ancho de axila a axila y el largo desde el hombro al ruedo. Pedinos la tabla del modelo por WhatsApp para comparar. El probador muestra combinaciones de estilo.</p></details>
@@ -46,7 +165,7 @@ dialog .look{width:calc(var(--ratio) * min(45vh,90vw))}
 <details><summary>Pago, entrega y cambios</summary><p>Revisá la bolsa y abrí la consulta por WhatsApp. Enviá el mensaje para coordinar disponibilidad, medio de pago, costo de envío y condiciones de cambio antes de confirmar. La bolsa no reserva unidades.</p></details>
 <dialog id="detail"></dialog>
 </main>
-<footer><a href="/">← La Gravedad de los Vivos</a><a href="https://wa.me/5491133672920">WhatsApp ↗</a></footer>
+<footer><a href="/">← La Gravedad de los Vivos</a><div style="display:flex;gap:14px;align-items:center"><a href="/#admin" style="color:#888;font-size:12px">Admin</a><a href="https://wa.me/5491133672920" target="_blank" rel="noopener">WhatsApp ↗</a></div></footer>
 <dialog id="bag"><div class="line"><h2>Tu bolsa</h2><button onclick="bag.close()">Cerrar ×</button></div><div id="items"></div></dialog>
 <script>
 const [cart,items,filters,grid,bag]=['cart','items','filters','grid','bag'].map(id=>document.getElementById(id));
@@ -84,30 +203,44 @@ function saveFav(k){
 function show(cat=category){
  category=cat;
  el('liked').setAttribute('aria-pressed',String(onlyFav));
- el('liked').textContent='♡ Favoritos ('+fav.size+')';
+ el('liked').textContent='♡ '+fav.size;
  filters.innerHTML=Object.entries(categories).map(([id,label])=>`<button aria-pressed="${cat===id}" onclick="show('${id}')">${label}</button>`).join('');
  const size=el('size').value,series=el('series').value,query=clean(el('q').value.trim()).split(/\s+/);
  const list=Object.entries(products).filter(([k,p])=>
  (cat==='TOD'||k.includes('-'+cat+'-'))&&(!onlyFav||fav.has(k))&&(!size||p.sizes[size])&&k.endsWith(series)&&query.every(word=>clean([k,p.item,p.name,p.color].join(' ')).includes(word))
  ).sort((a,b)=>(a[1].price-b[1].price)*Number(el('sorter').value));
- el('status').textContent=list.length?list.length+(list.length===1?' artículo':' artículos'):'Sin resultados. Probá limpiar los filtros o guardar un favorito.';
+ el('status').textContent=list.length?list.length+' items':'0 items';
  grid.innerHTML=list.map(([k,p])=>`<article>
  <button class="gallery" aria-label="Ver ${p.item} ${p.name}" onclick="openItem('${k}')">${photos(k.slice(-2))}</button>
  <button class="heart" aria-label="Favorito ${p.item} ${p.name}" aria-pressed="${fav.has(k)}" onclick="saveFav('${k}')">${fav.has(k)?'♥':'♡'}</button>
- <small>Look de referencia</small><span>${p.item} · ${p.color}</span><b>${p.name}</b><strong>${money(p.price)}</strong>
- <small>${Object.keys(p.sizes).join(' / ')}</small><button style="flex:none" onclick="openItem('${k}')">Ver producto ↗</button></article>`).join('')
+ <div class="card-meta"><span class="card-type">${p.item} · ${p.color}</span><span class="card-sizes">${Object.keys(p.sizes).join('/')}</span></div>
+ <b>${p.name}</b>
+ <div class="card-foot"><strong>${money(p.price)}</strong><button onclick="openItem('${k}')">Ver ↗</button></div></article>`).join('')
 }
 for(const id of ['q','size','series','sorter'])el(id).oninput=()=>show();
 el('liked').onclick=()=>{onlyFav=!onlyFav;show()};
 function openItem(k){
  const p=products[k],code=k.slice(-2),box=el('detail');
- let size=el('size').value||Object.keys(p.sizes)[0];
+ window.gravedadModa?.track('moda_product_open','moda',p.item+' · '+p.name);
+ let size=el('size').value||Object.keys(p.sizes)[0],view='both';
  box.innerHTML=`<div class="line"><small>Drop 01 / ${code}</small><button onclick="this.closest('dialog').close()">Cerrar ×</button></div>
- <div class="gallery">${photos(code)}</div><small>Referencia de estilo · Solo incluye ${p.item}</small>
- <h2>${p.name}</h2>${p.item} · ${p.color} · ${money(p.price)}
+ <div class="detail-layout">
+ <div class="detail-media"><div class="gallery" id="detailGallery">${photos(code)}</div>
+ <div class="view-toggle" role="group" aria-label="Zoom de look"><button type="button" data-view="both" aria-pressed="true">Ambos</button><button type="button" data-view="0" aria-pressed="false">Look 1</button><button type="button" data-view="1" aria-pressed="false">Look 2</button></div></div>
+ <div><small>Referencia de estilo · Solo incluye ${p.item}</small>
+ <h2>${p.name}</h2><p>${p.item} · ${p.color} · <strong>${money(p.price)}</strong></p>
  <div class="sizes">${Object.keys(p.sizes).map(s=>`<button data-size="${s}">${s==='TU'?'Talle único':s}</button>`).join('')}</div>
  <small id="variant"></small><p id="limit"></p><button id="add" class="cta"></button>
- <p><a id="measure" target="_blank" rel="noopener">Consultar medidas y foto real ↗</a></p>`;
+ <p><a id="measure" target="_blank" rel="noopener">Consultar medidas y foto real ↗</a></p></div></div>`;
+ function syncView(){
+  const dg=el('detailGallery');
+  if(view==='both'){dg.className='gallery';dg.innerHTML=photos(code)}
+  else{dg.className='gallery single';dg.innerHTML=`<span class="look ${code}${view}"></span>`}
+  for(const b of box.querySelectorAll('[data-view]')){
+   b.setAttribute('aria-pressed',String(b.dataset.view===view));
+   b.onclick=()=>{view=b.dataset.view;syncView()}
+  }
+ }
  function sync(){
   const sku=k+'-'+size,n=order[sku]||0,full=n>=stock[sku].max;
   for(const btn of box.querySelectorAll('[data-size]')){
@@ -118,9 +251,9 @@ function openItem(k){
   el('limit').textContent=full?'Alcanzaste el máximo previsto para este talle.':'Disponibilidad a confirmar por WhatsApp.';
   el('measure').href='https://wa.me/5491133672920?text='+encodeURIComponent('Hola, ¿me pasás medidas y foto de '+p.item+' '+p.name+' '+sku+'?');
   el('add').textContent=full?'Ver bolsa':'Agregar a la bolsa';
-  el('add').onclick=()=>{if(!full)change(sku,1);box.close();bag.showModal()}
+  el('add').onclick=()=>{if(!full){change(sku,1);window.gravedadModa?.track('moda_add_bag','moda',p.item+' · '+p.name+' ('+size+')')}box.close();bag.showModal()}
  }
- sync();box.showModal();box.scrollTop=0
+ syncView();sync();box.showModal();box.scrollTop=0
 }
 function look(i=0){
  const codes=Object.keys(stories),c=codes[i];
@@ -136,25 +269,99 @@ function change(sku,d){
  try{localStorage.grv01=JSON.stringify(order)}catch{}
  render()
 }
+const checkoutDraft={name:'',phone:'',email:'',city:'',notes:''};
+let lastOrderResult=null;
+function escAttr(s){return String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function render(){
- let total=0,count=0,shirts=0,extras=0,msg=['Hola GRAVEDAD, ¿me confirmás disponibilidad y envío del Drop 01?'];
+ let subtotal=0,count=0,shirts=0,extras=0,msg=['Hola GRAVEDAD, ¿me confirmás disponibilidad y envío del Drop 01?'];
+ const lineItems=[];
  items.innerHTML=Object.entries(order).map(([sku,n])=>{
  const p=stock[sku],desc=p.item+' · '+p.name+' · '+p.color+' · '+p.size;
- total+=n*p.price;count+=n;if(sku.includes('-REM-'))shirts+=n;if(/-GOR-|-TOT-/.test(sku))extras+=n;
+ subtotal+=n*p.price;count+=n;if(sku.includes('-REM-'))shirts+=n;if(/-GOR-|-TOT-/.test(sku))extras+=n;
+ lineItems.push({sku,item:p.item,name:p.name,color:p.color,size:p.size,qty:n,price:p.price});
  msg.push(n+' × '+desc+' ('+sku+') '+money(n*p.price));
  return `<hr>${desc}<div class="line"><button aria-label="Quitar una unidad" onclick="change('${sku}',-1)">−</button>${n}<button aria-label="Sumar una unidad" ${n>=p.max?'disabled':''} onclick="change('${sku}',1)">+</button>${money(n*p.price)}</div>${n>=p.max?'<small>Límite por variante</small>':''}`
  }).join('');
  cart.textContent='Bolsa ('+count+')';
- const discount=6000*Math.min(shirts,extras);total-=discount;
+ const discount=6000*Math.min(shirts,extras),total=subtotal-discount;
  if(discount)msg.push('Combos −'+money(discount));
  msg.push('Total sin envío '+money(total));
- items.innerHTML+=count?`<hr>${discount?'Combos −'+money(discount):''}<h3>Total sin envío ${money(total)}</h3><a class="cta" target="_blank" rel="noopener" href="https://wa.me/5491133672920?text=${encodeURIComponent(msg.join('\n'))}">Consultar por WhatsApp ↗</a>`:'Tu bolsa está vacía.'
+ if(!count){
+  items.innerHTML='Tu bolsa está vacía.';
+  if(lastOrderResult){
+   items.innerHTML+=`<div class="bag-done"><p><strong>Pedido ${escAttr(lastOrderResult.orderCode)} registrado.</strong><br>Total sin envío: ${money(lastOrderResult.total)}. Coordinamos pago y envío por WhatsApp.</p><a class="cta" target="_blank" rel="noopener" href="${escAttr(lastOrderResult.waHref)}">Abrir WhatsApp con mi pedido ↗</a></div>`;
+  }
+  return;
+ }
+ const directWa='https://wa.me/5491133672920?text='+encodeURIComponent(msg.join('\n'));
+ items.innerHTML+=`<hr>${discount?'<div style="font-size:13px;color:#86efac">Combos −'+money(discount)+'</div>':''}<h3 style="margin:6px 0">Total sin envío ${money(total)}</h3>
+ <form class="bag-form" id="checkoutForm">
+ <small>Tus datos para registrar el pedido</small>
+ <div class="bag-form-grid">
+ <label class="bag-field">Nombre y apellido *<input id="coName" required maxlength="120" autocomplete="name" value="${escAttr(checkoutDraft.name)}"></label>
+ <label class="bag-field">WhatsApp / Teléfono *<input id="coPhone" required maxlength="30" autocomplete="tel" placeholder="11 3367-2920" value="${escAttr(checkoutDraft.phone)}"></label>
+ </div>
+ <div class="bag-form-grid">
+ <label class="bag-field">Email (opcional)<input id="coEmail" type="email" maxlength="200" autocomplete="email" value="${escAttr(checkoutDraft.email)}"></label>
+ <label class="bag-field">Ciudad / Barrio<input id="coCity" maxlength="160" autocomplete="address-level2" value="${escAttr(checkoutDraft.city)}"></label>
+ </div>
+ <label class="bag-field">Notas (talle, envío, consulta)<textarea id="coNotes" maxlength="1000">${escAttr(checkoutDraft.notes)}</textarea></label>
+ <button id="coSubmit" type="submit" class="cta">Registrar pedido y enviar por WhatsApp ↗</button>
+ <p id="coStatus" class="bag-status" role="status" aria-live="polite"></p>
+ </form>
+ <a class="bag-wa-alt" target="_blank" rel="noopener" href="${escAttr(directWa)}">Solo consultar sin registrar datos ↗</a>`;
+ const syncField=(id,key)=>{const node=el(id);if(node)node.addEventListener('input',()=>{checkoutDraft[key]=node.value})};
+ syncField('coName','name');syncField('coPhone','phone');syncField('coEmail','email');syncField('coCity','city');syncField('coNotes','notes');
+ const form=el('checkoutForm');
+ if(form)form.onsubmit=async e=>{
+  e.preventDefault();
+  const btn=el('coSubmit'),st=el('coStatus');
+  const setSt=(t,c)=>{if(st){st.textContent=t;st.className='bag-status'+(c?' '+c:'')}};
+  if(!checkoutDraft.name.trim()||checkoutDraft.phone.trim().length<6||!/^[0-9+\-\s()]+$/.test(checkoutDraft.phone.trim())){
+   setSt('Ingresá tu nombre y un teléfono o WhatsApp válido.','err');return;
+  }
+  if(checkoutDraft.email.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(checkoutDraft.email.trim())){
+   setSt('El correo electrónico no es válido.','err');return;
+  }
+  if(btn){btn.disabled=true;btn.textContent='Registrando pedido…'}
+  setSt('Guardando pedido…','');
+  try{
+   const saved=window.gravedadModa?.submitOrder
+    ? await window.gravedadModa.submitOrder({
+       customerName:checkoutDraft.name,
+       customerPhone:checkoutDraft.phone,
+       customerEmail:checkoutDraft.email,
+       customerCity:checkoutDraft.city,
+       notes:checkoutDraft.notes,
+       items:lineItems,subtotal,discount,total
+      })
+    : {orderCode:'CONSULTA',total,subtotal,discount,itemCount:count};
+   const fullMsg=[
+    `Hola GRAVEDAD, quiero confirmar el pedido ${saved.orderCode}:`,
+    `Nombre: ${checkoutDraft.name.trim()}`,
+    `Tel: ${checkoutDraft.phone.trim()}`,
+    checkoutDraft.email.trim()?`Email: ${checkoutDraft.email.trim()}`:'',
+    checkoutDraft.city.trim()?`Ciudad: ${checkoutDraft.city.trim()}`:'',
+    ...msg.slice(1),
+    checkoutDraft.notes.trim()?`Notas: ${checkoutDraft.notes.trim()}`:''
+   ].filter(Boolean).join('\n');
+   const waHref='https://wa.me/5491133672920?text='+encodeURIComponent(fullMsg);
+   lastOrderResult={orderCode:saved.orderCode,total,waHref};
+   order={};
+   try{localStorage.grv01='{}'}catch{}
+   render();
+  }catch(err){
+   setSt((err&&err.message?err.message:'No se pudo guardar el pedido.')+' Igual podés usar el enlace de WhatsApp de abajo.','err');
+   if(btn){btn.disabled=false;btn.textContent='Registrar pedido y enviar por WhatsApp ↗'}
+  }
+ };
 }
 for(const dialog of document.querySelectorAll('dialog')){
  if(!dialog.showModal){
  dialog.showModal=()=>dialog.setAttribute('open','');
  dialog.close=()=>dialog.removeAttribute('open')
  }
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 }
-cart.onclick=()=>bag.showModal();show('TOD');render()
-</script></html>
+cart.onclick=()=>{lastOrderResult=null;bag.showModal();render()};show('TOD');render()
+</script><script type="module" src="moda-firebase.js"></script></body></html>

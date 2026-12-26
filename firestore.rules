@@ -28,8 +28,10 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerified() && (
-        request.auth.token.email == 'eurofoodmantenimiento2@gmail.com' ||
-        request.auth.token.email == 'adriangonzalezservicios@gmail.com' ||
+        (request.auth.token.email is string && (
+          request.auth.token.email.lower() == 'eurofoodmantenimiento2@gmail.com' ||
+          request.auth.token.email.lower() == 'adriangonzalezservicios@gmail.com'
+        )) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -126,10 +128,16 @@ service cloud.firestore {
           'book_download',
           'track_play',
           'player_mode',
-          'contact_prepare'
+          'contact_prepare',
+          'moda_view',
+          'probador_view',
+          'moda_product_open',
+          'moda_add_bag',
+          'moda_order_submit',
+          'moda_wa_click'
         ]
         && data.section is string
-        && data.section in ['inicio', 'videos', 'comic', 'libro', 'musica', 'contacto']
+        && data.section in ['inicio', 'videos', 'comic', 'libro', 'musica', 'contacto', 'moda', 'probador']
         && data.label is string && data.label.size() <= 120
         && data.sessionId is string && data.sessionId.size() >= 8 && data.sessionId.size() <= 64 && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -144,6 +152,56 @@ service cloud.firestore {
         && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 5000
         && data.status is string && data.status in ['unread', 'read', 'archived']
+        && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidModaOrder(data) {
+      return data.keys().hasAll([
+          'orderCode',
+          'customerName',
+          'customerPhone',
+          'customerEmail',
+          'customerCity',
+          'notes',
+          'items',
+          'subtotal',
+          'discount',
+          'total',
+          'itemCount',
+          'status',
+          'day',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode',
+          'customerName',
+          'customerPhone',
+          'customerEmail',
+          'customerCity',
+          'notes',
+          'items',
+          'subtotal',
+          'discount',
+          'total',
+          'itemCount',
+          'status',
+          'day',
+          'createdAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 24 && data.orderCode.matches('^[A-Z0-9\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 30 && data.customerPhone.matches('^[0-9+\\-\\s()]+$')
+        && data.customerEmail is string && data.customerEmail.size() <= 200 && (data.customerEmail == '' || data.customerEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'))
+        && data.customerCity is string && data.customerCity.size() <= 160
+        && data.notes is string && data.notes.size() <= 1000
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && data.subtotal is int && data.subtotal >= 0 && data.subtotal <= 100000000
+        && data.discount is int && data.discount >= 0 && data.discount <= 100000000
+        && data.total is int && data.total >= 0 && data.total <= 100000000
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 200
+        && data.status is string && data.status in ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
         && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.createdAt is timestamp;
     }
@@ -225,6 +283,33 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
         && isAdmin();
       allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /modaOrders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin() && resource.data.day is string;
+      allow create: if isValidId(orderId)
+        && isValidModaOrder(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidModaOrder(incoming())
+        && isValidId(orderId)
+        && incoming().orderCode == existing().orderCode
+        && incoming().customerName == existing().customerName
+        && incoming().customerPhone == existing().customerPhone
+        && incoming().customerEmail == existing().customerEmail
+        && incoming().customerCity == existing().customerCity
+        && incoming().notes == existing().notes
+        && incoming().items == existing().items
+        && incoming().subtotal == existing().subtotal
+        && incoming().discount == existing().discount
+        && incoming().total == existing().total
+        && incoming().itemCount == existing().itemCount
+        && incoming().day == existing().day
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && isAdmin();
+      allow delete: if isValidId(orderId) && isAdmin();
     }
   }
 }

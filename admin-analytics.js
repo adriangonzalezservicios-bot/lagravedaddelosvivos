@@ -4,6 +4,10 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  reload,
   signOut,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
@@ -86,6 +90,12 @@ const EVENT_LABELS = {
   track_play: 'Reproducción de canción',
   player_mode: 'Cambio de reproductor',
   contact_prepare: 'Mensaje enviado',
+  moda_view: 'Visita a Moda',
+  probador_view: 'Visita al Probador',
+  moda_product_open: 'Prenda vista',
+  moda_add_bag: 'Agregada a bolsa',
+  moda_order_submit: 'Pedido enviado',
+  moda_wa_click: 'Clic WhatsApp Moda',
 };
 
 const SECTION_LABELS = {
@@ -95,6 +105,8 @@ const SECTION_LABELS = {
   libro: 'Libro',
   musica: 'Música',
   contacto: 'Contacto',
+  moda: 'Moda',
+  probador: 'Probador',
 };
 
 let app = null;
@@ -119,10 +131,18 @@ let messagesLoaded = false;
 let messagesLoading = false;
 let messageFilter = 'all';
 let confirmDeleteMsgId = null;
+let modaOrdersRows = [];
+let modaOrdersLoaded = false;
+let modaOrdersLoading = false;
+let modaSubTab = 'overview';
+let modaOrderFilter = 'all';
+let confirmDeleteOrderId = null;
 let notice = null;
 let confirmReset = false;
 let savingConfig = false;
 let lastBookPageTracked = 0;
+let adminEmailDraft = '';
+let adminPasswordDraft = '';
 
 function normalizeWaNumber(raw) {
   return String(raw || '').replace(/[^0-9]/g, '').slice(0, 20);
@@ -542,7 +562,13 @@ function applySiteConfig(cfg) {
   }
 
   const footerBottom = document.querySelector('#site-footer .footer-bottom');
-  if (footerBottom) footerBottom.textContent = cfg.footerNote;
+  if (footerBottom) {
+    footerBottom.textContent = '';
+    footerBottom.append(
+      document.createTextNode(`${cfg.footerNote} · `),
+      el('a', { href: '#admin', id: 'footerAdminLink', textContent: 'Administración' })
+    );
+  }
 
   const waUrl = buildWaUrl(cfg.whatsappNumber, cfg.whatsappMessage);
   const waFloat = document.getElementById('wa-float');
@@ -604,10 +630,22 @@ function formatAuthError(err) {
     return 'Ya hay una ventana de inicio de sesión abierta. Cerrala e intentá de nuevo.';
   }
   if (code === 'auth/operation-not-allowed') {
-    return 'El inicio de sesión con Google no está habilitado en Firebase Authentication.';
+    return 'Este método de ingreso todavía no está activado en Firebase Console. Entrá en Authentication → Sign-in method y activá «Correo electrónico/Contraseña».';
+  }
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'Correo o contraseña incorrectos. Si es la primera vez que entrás sin Google, tocá «Crear o restablecer contraseña» para recibir el enlace en tu correo.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Ingresá un correo electrónico válido.';
+  }
+  if (code === 'auth/missing-password') {
+    return 'Ingresá tu contraseña.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Demasiados intentos seguidos. Esperá unos minutos e intentá de nuevo.';
   }
   if (code === 'auth/network-request-failed') {
-    return 'No se pudo conectar con Google. Verificá tu conexión a internet e intentá de nuevo.';
+    return 'No se pudo conectar con Firebase. Verificá tu conexión a internet e intentá de nuevo.';
   }
   if (code === 'auth/invalid-api-key' || code === 'auth/configuration-not-found') {
     return `La configuración de Firebase Auth no es válida (${code}).`;
@@ -615,6 +653,140 @@ function formatAuthError(err) {
   return code
     ? `No se pudo completar el inicio de sesión (${code}).`
     : `No se pudo completar el inicio de sesión: ${err instanceof Error ? err.message : 'error desconocido'}`;
+}
+
+function formatFirestoreReadError(error, label) {
+  const code = String(error?.code || '');
+  const msg = error instanceof Error ? error.message : String(error || '');
+  if (code === 'permission-denied' || /permission/i.test(msg)) {
+    const email = currentUser?.email || 'sin sesión';
+    const verified = currentUser?.emailVerified ? 'verificado' : 'sin verificar';
+    return `No se pudieron cargar ${label}: permiso denegado (${email}, ${verified}). Probá cerrar sesión y volver a entrar, o verificá las reglas en Firebase.`;
+  }
+  if (code === 'failed-precondition' || /index/i.test(msg)) {
+    return `No se pudieron cargar ${label}: falta un índice en Firestore (${code || 'failed-precondition'}).`;
+  }
+  if (code === 'unavailable' || /offline/i.test(msg)) {
+    return `No se pudieron cargar ${label}: sin conexión con Firestore. Reintentá en unos segundos.`;
+  }
+  return `No se pudieron cargar ${label}${code ? ` (${code})` : ''}.`;
+}
+
+async function startEmailSignIn(e) {
+  e?.preventDefault?.();
+  if (!auth) {
+    notice = { type: 'error', text: initError || 'El servicio de acceso todavía se está iniciando.' };
+    render();
+    return;
+  }
+  if (authBusy) return;
+  const email = adminEmailDraft.trim();
+  const password = adminPasswordDraft;
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    notice = { type: 'error', text: 'Ingresá un correo electrónico válido.' };
+    render();
+    return;
+  }
+  if (!password) {
+    notice = { type: 'error', text: 'Ingresá tu contraseña (o tocá «Crear o restablecer contraseña»).' };
+    render();
+    return;
+  }
+  authBusy = true;
+  notice = null;
+  render();
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    adminPasswordDraft = '';
+    if (cred?.user) {
+      currentUser = cred.user;
+      isVerifiedAdmin = await checkAdminStatus(cred.user);
+      if (isVerifiedAdmin && adminOpen) {
+        if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
+          await loadAnalytics();
+        }
+        if (!messagesLoaded && !messagesLoading) loadMessages();
+        if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+      }
+    }
+  } catch (err) {
+    console.error('Admin email sign-in failed:', err?.code || '', err?.message || err);
+    notice = { type: 'error', text: formatAuthError(err) };
+  } finally {
+    authBusy = false;
+    render();
+  }
+}
+
+async function requestPasswordReset() {
+  if (!auth) return;
+  const email = adminEmailDraft.trim();
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    notice = { type: 'error', text: 'Escribí primero tu correo electrónico arriba y después tocá «Crear o restablecer contraseña».' };
+    render();
+    return;
+  }
+  if (authBusy) return;
+  authBusy = true;
+  notice = null;
+  render();
+  try {
+    await sendPasswordResetEmail(auth, email);
+    notice = {
+      type: 'success',
+      text: `Te enviamos un enlace a ${email} para crear o cambiar tu contraseña. Revisá también spam/correo no deseado.`,
+    };
+  } catch (err) {
+    console.error('Password reset failed:', err?.code || '', err?.message || err);
+    notice = { type: 'error', text: formatAuthError(err) };
+  } finally {
+    authBusy = false;
+    render();
+  }
+}
+
+async function resendVerificationEmail() {
+  if (!auth?.currentUser || authBusy) return;
+  authBusy = true;
+  notice = null;
+  render();
+  try {
+    await sendEmailVerification(auth.currentUser);
+    notice = {
+      type: 'success',
+      text: `Enviamos un correo de verificación a ${auth.currentUser.email || 'tu cuenta'}. Abrí el enlace y después tocá «Ya verifiqué mi correo».`,
+    };
+  } catch (err) {
+    notice = { type: 'error', text: formatAuthError(err) };
+  } finally {
+    authBusy = false;
+    render();
+  }
+}
+
+async function refreshCurrentUserVerification() {
+  if (!auth?.currentUser || authBusy) return;
+  authBusy = true;
+  notice = null;
+  render();
+  try {
+    await reload(auth.currentUser);
+    await auth.currentUser.getIdToken(true);
+    currentUser = auth.currentUser;
+    isVerifiedAdmin = await checkAdminStatus(currentUser);
+    if (isVerifiedAdmin && adminOpen) {
+      if (!analyticsLoaded && !analyticsLoading) loadAnalytics();
+      if (!messagesLoaded && !messagesLoading) loadMessages();
+      if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+    } else {
+      notice = { type: 'error', text: 'Todavía figura como correo sin verificar. Confirmá el enlace que te llegó por mail y volvé a probar.' };
+    }
+  } catch (err) {
+    notice = { type: 'error', text: formatAuthError(err) };
+  } finally {
+    authBusy = false;
+    render();
+  }
 }
 
 function startAdminSignIn() {
@@ -638,8 +810,11 @@ function startAdminSignIn() {
         currentUser = cred.user;
         isVerifiedAdmin = await checkAdminStatus(cred.user);
         if (isVerifiedAdmin && adminOpen) {
-          if (activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) await loadAnalytics();
+          if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
+            await loadAnalytics();
+          }
           if (!messagesLoaded && !messagesLoading) loadMessages();
+          if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
         }
       }
     })
@@ -689,7 +864,7 @@ async function loadAnalytics() {
     try {
       handleFirestoreError(error, OperationType.LIST, path);
     } catch {
-      notice = { type: 'error', text: 'No se pudieron cargar las analíticas. Verificá los permisos de administrador.' };
+      notice = { type: 'error', text: formatFirestoreReadError(error, 'las analíticas') };
     }
   } finally {
     analyticsLoading = false;
@@ -722,7 +897,7 @@ async function loadMessages() {
     try {
       handleFirestoreError(error, OperationType.LIST, path);
     } catch {
-      notice = { type: 'error', text: 'No se pudo cargar la casilla de mensajes. Verificá tus permisos.' };
+      notice = { type: 'error', text: formatFirestoreReadError(error, 'la casilla de mensajes') };
     }
   } finally {
     messagesLoading = false;
@@ -762,6 +937,278 @@ async function deleteMessage(id) {
       render();
     }
   }
+}
+
+function formatARS(n) {
+  return '$' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function buildCustomerWaUrl(rawPhone, text) {
+  let digits = normalizeWaNumber(rawPhone);
+  if (digits.length < 8) return '';
+  if (digits.length === 10) digits = `549${digits}`;
+  else if (digits.length === 11 && digits.startsWith('0')) digits = `549${digits.slice(1)}`;
+  return buildWaUrl(digits, text);
+}
+
+async function loadModaOrders() {
+  if (!isVerifiedAdmin || !db) return;
+  modaOrdersLoading = true;
+  render();
+  const path = 'modaOrders';
+  try {
+    const q = query(
+      collection(db, path),
+      where('day', '>=', '2000-01-01'),
+      orderBy('day', 'desc'),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    modaOrdersRows = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => {
+        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return tb - ta;
+      });
+    modaOrdersLoaded = true;
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.LIST, path);
+    } catch {
+      notice = { type: 'error', text: formatFirestoreReadError(error, 'los pedidos de Moda') };
+    }
+  } finally {
+    modaOrdersLoading = false;
+    render();
+  }
+}
+
+async function setModaOrderStatus(id, status) {
+  if (!isVerifiedAdmin || !db || !id) return;
+  try {
+    await updateDoc(doc(db, 'modaOrders', id), { status });
+    modaOrdersRows = modaOrdersRows.map((o) => (o.id === id ? { ...o, status } : o));
+    notice = { type: 'success', text: 'Estado del pedido actualizado.' };
+    render();
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.UPDATE, `modaOrders/${id}`);
+    } catch {
+      notice = { type: 'error', text: 'No se pudo actualizar el estado del pedido.' };
+      render();
+    }
+  }
+}
+
+async function deleteModaOrder(id) {
+  if (!isVerifiedAdmin || !db || !id) return;
+  confirmDeleteOrderId = null;
+  try {
+    await deleteDoc(doc(db, 'modaOrders', id));
+    modaOrdersRows = modaOrdersRows.filter((o) => o.id !== id);
+    notice = { type: 'success', text: 'Pedido eliminado.' };
+    render();
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.DELETE, `modaOrders/${id}`);
+    } catch {
+      notice = { type: 'error', text: 'No se pudo eliminar el pedido.' };
+      render();
+    }
+  }
+}
+
+function exportModaOrdersCsv() {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = ['Codigo,Fecha,Estado,Cliente,Telefono,Email,Ciudad,Prendas,Subtotal,Descuento,Total,Notas'];
+  for (const o of modaOrdersRows) {
+    const itemsText = Array.isArray(o.items)
+      ? o.items.map((it) => `${it.name || 'Prenda'} (${it.size || '—'}) x${it.qty || 1}`).join(' | ')
+      : '';
+    lines.push([
+      esc(o.orderCode || o.id),
+      esc(o.day || ''),
+      esc(o.status || 'pending'),
+      esc(o.customerName || ''),
+      esc(o.customerPhone || ''),
+      esc(o.customerEmail || ''),
+      esc(o.customerCity || ''),
+      esc(itemsText),
+      esc(o.subtotal ?? 0),
+      esc(o.discount ?? 0),
+      esc(o.total ?? 0),
+      esc(o.notes || ''),
+    ].join(','));
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pedidos-moda-${todayKey()}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function computeModaStats() {
+  const confirmedStatuses = new Set(['confirmed', 'shipped', 'delivered']);
+  let confirmedRevenue = 0;
+  let confirmedCount = 0;
+  let activeRevenue = 0;
+  let activeCount = 0;
+  let pendingCount = 0;
+
+  const salesByDay = {};
+  const ordersByDay = {};
+  const productSales = {};
+  const customerMap = new Map();
+
+  for (const o of modaOrdersRows) {
+    const total = Number(o.total) || 0;
+    const status = o.status || 'pending';
+    const isConfirmed = confirmedStatuses.has(status);
+    const isCancelled = status === 'cancelled';
+
+    if (status === 'pending') pendingCount++;
+    if (isConfirmed) {
+      confirmedRevenue += total;
+      confirmedCount++;
+      if (o.day) salesByDay[o.day] = (salesByDay[o.day] || 0) + total;
+    }
+    if (!isCancelled) {
+      activeRevenue += total;
+      activeCount++;
+      if (o.day) ordersByDay[o.day] = (ordersByDay[o.day] || 0) + 1;
+
+      if (Array.isArray(o.items)) {
+        for (const it of o.items) {
+          const name = String(it?.name || 'Prenda').trim();
+          const qty = Math.max(1, Number(it?.qty) || 1);
+          const lineTotal = (Number(it?.price) || 0) * qty;
+          if (!productSales[name]) productSales[name] = { name, qty: 0, revenue: 0 };
+          productSales[name].qty += qty;
+          productSales[name].revenue += lineTotal;
+        }
+      }
+    }
+
+    const phoneKey = normalizeWaNumber(o.customerPhone);
+    const emailKey = String(o.customerEmail || '').trim().toLowerCase();
+    const nameKey = String(o.customerName || 'Cliente').trim().toLowerCase();
+    const custKey = phoneKey.length >= 6 ? `p:${phoneKey}` : emailKey ? `e:${emailKey}` : `n:${nameKey}`;
+
+    let cust = customerMap.get(custKey);
+    if (!cust) {
+      cust = {
+        name: String(o.customerName || 'Cliente'),
+        phone: String(o.customerPhone || ''),
+        email: String(o.customerEmail || ''),
+        city: String(o.customerCity || ''),
+        ordersCount: 0,
+        confirmedCount: 0,
+        totalSpent: 0,
+        lastDay: String(o.day || ''),
+        lastCode: String(o.orderCode || ''),
+      };
+      customerMap.set(custKey, cust);
+    }
+    cust.ordersCount++;
+    if (isConfirmed) cust.confirmedCount++;
+    if (!isCancelled) cust.totalSpent += total;
+    if (!cust.email && o.customerEmail) cust.email = String(o.customerEmail);
+    if (!cust.city && o.customerCity) cust.city = String(o.customerCity);
+    if (String(o.day || '') > cust.lastDay) {
+      cust.lastDay = String(o.day || '');
+      cust.lastCode = String(o.orderCode || '');
+    }
+  }
+
+  const avgTicket = confirmedCount > 0
+    ? Math.round(confirmedRevenue / confirmedCount)
+    : activeCount > 0
+      ? Math.round(activeRevenue / activeCount)
+      : 0;
+
+  const customers = [...customerMap.values()].sort(
+    (a, b) => b.totalSpent - a.totalSpent || b.ordersCount - a.ordersCount
+  );
+
+  const topProducts = Object.values(productSales)
+    .sort((a, b) => b.revenue - a.revenue || b.qty - a.qty)
+    .slice(0, 8);
+
+  const modaEventTypes = new Set([
+    'moda_view',
+    'probador_view',
+    'moda_product_open',
+    'moda_add_bag',
+    'moda_order_submit',
+    'moda_wa_click',
+  ]);
+  const counts = {
+    moda_view: 0,
+    probador_view: 0,
+    moda_product_open: 0,
+    moda_add_bag: 0,
+    moda_order_submit: 0,
+    moda_wa_click: 0,
+  };
+  const trafficByDay = {};
+  const viewedProducts = {};
+  const modaSessions = new Set();
+
+  for (const r of analyticsRows) {
+    if (!modaEventTypes.has(r.eventType)) continue;
+    counts[r.eventType] = (counts[r.eventType] || 0) + 1;
+    if (r.sessionId) modaSessions.add(r.sessionId);
+    if (r.day) trafficByDay[r.day] = (trafficByDay[r.day] || 0) + 1;
+    if (r.eventType === 'moda_product_open' && r.label) {
+      viewedProducts[r.label] = (viewedProducts[r.label] || 0) + 1;
+    }
+  }
+
+  const last7DaysTraffic = [];
+  const last7DaysSales = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const shortLabel = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    last7DaysTraffic.push({ key, label: shortLabel, count: trafficByDay[key] || 0 });
+    last7DaysSales.push({
+      key,
+      label: shortLabel,
+      revenue: salesByDay[key] || 0,
+      orders: ordersByDay[key] || 0,
+    });
+  }
+
+  const topViewed = Object.entries(viewedProducts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8);
+
+  const conversionBase = counts.moda_view > 0 ? counts.moda_view : modaSessions.size;
+  const conversionPct = conversionBase > 0
+    ? ((activeCount / conversionBase) * 100).toFixed(1).replace('.', ',')
+    : '0';
+
+  return {
+    confirmedRevenue,
+    confirmedCount,
+    activeRevenue,
+    activeCount,
+    pendingCount,
+    avgTicket,
+    customers,
+    topProducts,
+    counts,
+    modaViews: counts.moda_view,
+    probadorViews: counts.probador_view,
+    modaUniqueSessions: modaSessions.size,
+    last7DaysTraffic,
+    last7DaysSales,
+    topViewed,
+    conversionPct,
+  };
 }
 
 async function saveSiteConfig() {
@@ -1395,6 +1842,493 @@ function renderMessagesTab() {
   return el('div', { className: 'admin-stack' }, [toolbar, list]);
 }
 
+function renderModaTab() {
+  if (modaOrdersLoading && !modaOrdersLoaded) {
+    return el('p', { className: 'admin-muted', textContent: 'Cargando pedidos y datos de Moda…' });
+  }
+
+  const ms = computeModaStats();
+
+  const subTabsBar = el('div', { className: 'admin-toolbar' }, [
+    el('div', { className: 'admin-subtabs', role: 'tablist' }, [
+      el('button', {
+        type: 'button',
+        role: 'tab',
+        'aria-selected': String(modaSubTab === 'overview'),
+        className: modaSubTab === 'overview' ? 'admin-subtab active' : 'admin-subtab',
+        textContent: 'Resumen y tráfico',
+        onclick: () => {
+          modaSubTab = 'overview';
+          render();
+        },
+      }),
+      el('button', {
+        type: 'button',
+        role: 'tab',
+        'aria-selected': String(modaSubTab === 'orders'),
+        className: modaSubTab === 'orders' ? 'admin-subtab active' : 'admin-subtab',
+        textContent: `Pedidos (${modaOrdersRows.length})`,
+        onclick: () => {
+          modaSubTab = 'orders';
+          render();
+        },
+      }),
+      el('button', {
+        type: 'button',
+        role: 'tab',
+        'aria-selected': String(modaSubTab === 'customers'),
+        className: modaSubTab === 'customers' ? 'admin-subtab active' : 'admin-subtab',
+        textContent: `Clientes (${ms.customers.length})`,
+        onclick: () => {
+          modaSubTab = 'customers';
+          render();
+        },
+      }),
+    ]),
+    el('div', { className: 'admin-toolbar', style: 'margin:0' }, [
+      el('button', {
+        type: 'button',
+        className: 'admin-btn-secondary',
+        textContent: modaOrdersLoading ? 'Actualizando…' : 'Actualizar',
+        disabled: modaOrdersLoading,
+        onclick: () => {
+          loadModaOrders();
+          loadAnalytics();
+        },
+      }),
+      el('button', {
+        type: 'button',
+        className: 'admin-btn-secondary',
+        textContent: 'Exportar pedidos CSV',
+        disabled: modaOrdersRows.length === 0,
+        onclick: () => exportModaOrdersCsv(),
+      }),
+    ]),
+  ]);
+
+  const kpis = [
+    ['Ventas confirmadas', formatARS(ms.confirmedRevenue)],
+    ['Total en curso', formatARS(ms.activeRevenue)],
+    ['Ticket promedio', formatARS(ms.avgTicket)],
+    ['Visitas Moda / Probador', `${ms.modaViews} / ${ms.probadorViews}`],
+    ['Clientes únicos', String(ms.customers.length)],
+    ['Conversión', `${ms.conversionPct}%`],
+  ];
+
+  const kpiGrid = el(
+    'div',
+    { className: 'admin-kpis' },
+    kpis.map(([label, val]) =>
+      el('div', { className: 'admin-kpi' }, [
+        el('span', { className: 'admin-kpi-label', textContent: label }),
+        el('strong', { className: 'admin-kpi-val', textContent: val }),
+      ])
+    )
+  );
+
+  if (modaSubTab === 'overview') {
+    const maxTraffic = Math.max(1, ...ms.last7DaysTraffic.map((d) => d.count));
+    const maxSales = Math.max(1, ...ms.last7DaysSales.map((d) => d.revenue));
+
+    const trafficCard = el('div', { className: 'admin-card' }, [
+      el('h4', { textContent: 'Ingresos a la web de Moda · Últimos 7 días' }),
+      el(
+        'div',
+        { className: 'admin-bars' },
+        ms.last7DaysTraffic.map((d) => {
+          const pct = Math.max(d.count > 0 ? 8 : 2, Math.round((d.count / maxTraffic) * 100));
+          const fill = el('div', { className: 'admin-bar-fill' });
+          fill.style.height = `${pct}%`;
+          return el('div', { className: 'admin-bar-col' }, [
+            el('span', { className: 'admin-bar-count', textContent: String(d.count) }),
+            el('div', { className: 'admin-bar-track' }, fill),
+            el('span', { className: 'admin-bar-label', textContent: d.label }),
+          ]);
+        })
+      ),
+    ]);
+
+    const salesCard = el('div', { className: 'admin-card' }, [
+      el('h4', { textContent: 'Ventas confirmadas · Últimos 7 días' }),
+      el(
+        'div',
+        { className: 'admin-bars' },
+        ms.last7DaysSales.map((d) => {
+          const pct = Math.max(d.revenue > 0 ? 10 : 2, Math.round((d.revenue / maxSales) * 100));
+          const fill = el('div', { className: 'admin-bar-fill admin-bar-fill-sales' });
+          fill.style.height = `${pct}%`;
+          const shortVal = d.revenue > 0
+            ? d.revenue >= 1000
+              ? `$${Math.round(d.revenue / 1000)}k`
+              : `$${d.revenue}`
+            : '$0';
+          return el('div', { className: 'admin-bar-col', title: `${d.label}: ${formatARS(d.revenue)} (${d.orders} pedidos)` }, [
+            el('span', { className: 'admin-bar-count', textContent: shortVal }),
+            el('div', { className: 'admin-bar-track' }, fill),
+            el('span', { className: 'admin-bar-label', textContent: d.label }),
+          ]);
+        })
+      ),
+    ]);
+
+    const funnelItems = [
+      ['Visitas a Moda', ms.counts.moda_view],
+      ['Visitas al Probador', ms.counts.probador_view],
+      ['Prendas abiertas', ms.counts.moda_product_open],
+      ['Agregadas a la bolsa', ms.counts.moda_add_bag],
+      ['Pedidos registrados', ms.counts.moda_order_submit],
+      ['Clics a WhatsApp', ms.counts.moda_wa_click],
+    ];
+    const maxFunnel = Math.max(1, ...funnelItems.map(([, c]) => c));
+    const funnelCard = el('div', { className: 'admin-card' }, [
+      el('h4', { textContent: `Embudo de Moda (${ms.modaUniqueSessions} sesiones únicas)` }),
+      el(
+        'div',
+        { className: 'admin-rank-list' },
+        funnelItems.map(([label, count]) => {
+          const fill = el('div', { className: 'admin-rank-fill' });
+          fill.style.width = `${count ? Math.round((count / maxFunnel) * 100) : 0}%`;
+          return el('div', { className: 'admin-rank-row' }, [
+            el('div', { className: 'admin-rank-meta' }, [
+              el('span', { textContent: label }),
+              el('strong', { textContent: String(count) }),
+            ]),
+            el('div', { className: 'admin-rank-track' }, fill),
+          ]);
+        })
+      ),
+    ]);
+
+    const maxViewed = Math.max(1, ...ms.topViewed.map(([, c]) => c));
+    const viewedCard = el('div', { className: 'admin-card' }, [
+      el('h4', { textContent: 'Prendas más vistas' }),
+      ms.topViewed.length === 0
+        ? el('p', { className: 'admin-muted', textContent: 'Todavía no hay aperturas de prendas registradas.' })
+        : el(
+            'div',
+            { className: 'admin-rank-list' },
+            ms.topViewed.map(([label, count]) => {
+              const fill = el('div', { className: 'admin-rank-fill admin-rank-fill-alt' });
+              fill.style.width = `${Math.round((count / maxViewed) * 100)}%`;
+              return el('div', { className: 'admin-rank-row' }, [
+                el('div', { className: 'admin-rank-meta' }, [
+                  el('span', { textContent: label }),
+                  el('strong', { textContent: String(count) }),
+                ]),
+                el('div', { className: 'admin-rank-track' }, fill),
+              ]);
+            })
+          ),
+    ]);
+
+    const maxProd = Math.max(1, ...ms.topProducts.map((p) => p.revenue));
+    const soldCard = el('div', { className: 'admin-card' }, [
+      el('h4', { textContent: 'Prendas más vendidas' }),
+      ms.topProducts.length === 0
+        ? el('p', { className: 'admin-muted', textContent: 'Todavía no hay ventas registradas.' })
+        : el(
+            'div',
+            { className: 'admin-rank-list' },
+            ms.topProducts.map((p) => {
+              const fill = el('div', { className: 'admin-rank-fill admin-bar-fill-sales' });
+              fill.style.width = `${Math.round((p.revenue / maxProd) * 100)}%`;
+              return el('div', { className: 'admin-rank-row' }, [
+                el('div', { className: 'admin-rank-meta' }, [
+                  el('span', { textContent: `${p.name} · ${p.qty} u.` }),
+                  el('strong', { textContent: formatARS(p.revenue) }),
+                ]),
+                el('div', { className: 'admin-rank-track' }, fill),
+              ]);
+            })
+          ),
+    ]);
+
+    return el('div', { className: 'admin-stack' }, [
+      subTabsBar,
+      kpiGrid,
+      el('div', { className: 'admin-two-col' }, [trafficCard, salesCard]),
+      el('div', { className: 'admin-two-col' }, [funnelCard, viewedCard]),
+      soldCard,
+    ]);
+  }
+
+  if (modaSubTab === 'orders') {
+    const statusLabels = {
+      pending: 'Pendiente',
+      confirmed: 'Confirmado',
+      shipped: 'Enviado',
+      delivered: 'Entregado',
+      cancelled: 'Cancelado',
+    };
+    const countByStatus = (st) => modaOrdersRows.filter((o) => (o.status || 'pending') === st).length;
+    const filterDefs = [
+      ['all', `Todos (${modaOrdersRows.length})`],
+      ['pending', `Pendientes (${countByStatus('pending')})`],
+      ['confirmed', `Confirmados (${countByStatus('confirmed')})`],
+      ['shipped', `Enviados (${countByStatus('shipped')})`],
+      ['delivered', `Entregados (${countByStatus('delivered')})`],
+      ['cancelled', `Cancelados (${countByStatus('cancelled')})`],
+    ];
+    const filtered = modaOrderFilter === 'all'
+      ? modaOrdersRows
+      : modaOrdersRows.filter((o) => (o.status || 'pending') === modaOrderFilter);
+
+    const filterBar = el(
+      'div',
+      { className: 'admin-filter-bar' },
+      filterDefs.map(([key, label]) =>
+        el('button', {
+          type: 'button',
+          className: modaOrderFilter === key ? 'admin-filter-btn active' : 'admin-filter-btn',
+          textContent: label,
+          onclick: () => {
+            modaOrderFilter = key;
+            render();
+          },
+        })
+      )
+    );
+
+    if (filtered.length === 0) {
+      return el('div', { className: 'admin-stack' }, [
+        subTabsBar,
+        kpiGrid,
+        filterBar,
+        el('p', {
+          className: 'admin-muted',
+          textContent: modaOrdersRows.length === 0
+            ? 'Todavía no hay pedidos registrados desde la tienda de Moda.'
+            : 'No hay pedidos con este estado.',
+        }),
+      ]);
+    }
+
+    const orderList = el(
+      'div',
+      { className: 'admin-msg-list' },
+      filtered.map((o) => {
+        const status = o.status || 'pending';
+        const dt = o.createdAt?.toDate ? o.createdAt.toDate() : null;
+        const dateStr = dt
+          ? `${o.day || ''} · ${dt.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+          : String(o.day || '');
+        const waHref = buildCustomerWaUrl(
+          o.customerPhone,
+          `Hola ${o.customerName || ''}, te escribimos por tu pedido ${o.orderCode || ''} en La Gravedad de los Vivos.`
+        );
+        const mailHref = o.customerEmail
+          ? `mailto:${encodeURIComponent(String(o.customerEmail))}?subject=${encodeURIComponent(`Pedido ${o.orderCode || ''} · La Gravedad de los Vivos`)}`
+          : '';
+
+        const itemsBox = el(
+          'div',
+          { className: 'admin-order-items' },
+          (Array.isArray(o.items) ? o.items : []).map((it) =>
+            el('div', { className: 'admin-order-item' }, [
+              el('span', { textContent: `${it.name || 'Prenda'} · Talle ${it.size || '—'} × ${it.qty || 1}` }),
+              el('strong', { textContent: formatARS((Number(it.price) || 0) * (Number(it.qty) || 1)) }),
+            ])
+          )
+        );
+
+        const totalsRow = el('div', { className: 'admin-order-totals' }, [
+          el('span', { textContent: `Subtotal: ${formatARS(o.subtotal)}` }),
+          Number(o.discount) > 0 ? el('span', { textContent: `Descuento: −${formatARS(o.discount)}` }) : null,
+          el('strong', { textContent: `Total: ${formatARS(o.total)}` }),
+        ]);
+
+        const metaParts = [
+          el('span', { textContent: o.customerName || 'Cliente' }),
+          o.customerPhone ? el('span', { 'aria-hidden': 'true', textContent: '·' }) : null,
+          o.customerPhone ? el('span', { textContent: o.customerPhone }) : null,
+          o.customerEmail ? el('span', { 'aria-hidden': 'true', textContent: '·' }) : null,
+          o.customerEmail
+            ? el('a', { href: mailHref, textContent: o.customerEmail })
+            : null,
+          o.customerCity ? el('span', { 'aria-hidden': 'true', textContent: '·' }) : null,
+          o.customerCity ? el('span', { textContent: o.customerCity }) : null,
+          el('span', { 'aria-hidden': 'true', textContent: '·' }),
+          el('span', { textContent: dateStr }),
+        ];
+
+        const actions = [];
+        if (waHref) {
+          actions.push(
+            el('a', {
+              href: waHref,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              className: 'admin-btn-primary',
+              textContent: 'WhatsApp ↗',
+              style: 'text-decoration:none',
+            })
+          );
+        }
+        if (mailHref) {
+          actions.push(
+            el('a', {
+              href: mailHref,
+              className: 'admin-btn-secondary',
+              textContent: 'Email',
+              style: 'text-decoration:none',
+            })
+          );
+        }
+
+        if (status === 'pending') {
+          actions.push(
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-secondary',
+              textContent: 'Confirmar',
+              onclick: () => setModaOrderStatus(o.id, 'confirmed'),
+            })
+          );
+        }
+        if (status === 'confirmed') {
+          actions.push(
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-secondary',
+              textContent: 'Marcar enviado',
+              onclick: () => setModaOrderStatus(o.id, 'shipped'),
+            })
+          );
+        }
+        if (status === 'shipped') {
+          actions.push(
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-secondary',
+              textContent: 'Marcar entregado',
+              onclick: () => setModaOrderStatus(o.id, 'delivered'),
+            })
+          );
+        }
+        if (status !== 'cancelled' && status !== 'delivered') {
+          actions.push(
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-secondary',
+              textContent: 'Cancelar',
+              onclick: () => setModaOrderStatus(o.id, 'cancelled'),
+            })
+          );
+        }
+        if (status !== 'pending') {
+          actions.push(
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-secondary',
+              textContent: 'Volver a pendiente',
+              onclick: () => setModaOrderStatus(o.id, 'pending'),
+            })
+          );
+        }
+
+        if (confirmDeleteOrderId === o.id) {
+          actions.push(
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-danger',
+              textContent: 'Confirmar borrado',
+              onclick: () => deleteModaOrder(o.id),
+            }),
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-secondary',
+              textContent: 'No borrar',
+              onclick: () => {
+                confirmDeleteOrderId = null;
+                render();
+              },
+            })
+          );
+        } else {
+          actions.push(
+            el('button', {
+              type: 'button',
+              className: 'admin-btn-danger',
+              textContent: 'Eliminar',
+              onclick: () => {
+                confirmDeleteOrderId = o.id;
+                render();
+              },
+            })
+          );
+        }
+
+        return el(
+          'article',
+          { className: status === 'pending' ? 'admin-msg-card is-unread' : 'admin-msg-card' },
+          [
+            el('div', { className: 'admin-msg-top' }, [
+              el('div', {}, [
+                el('h4', { className: 'admin-msg-subject', textContent: `Pedido ${o.orderCode || o.id}` }),
+                el('div', { className: 'admin-msg-meta' }, metaParts),
+              ]),
+              el('span', {
+                className: `admin-order-state is-${status}`,
+                textContent: statusLabels[status] || status,
+              }),
+            ]),
+            itemsBox,
+            totalsRow,
+            o.notes ? el('p', { className: 'admin-msg-body', textContent: `Notas: ${o.notes}` }) : null,
+            el('div', { className: 'admin-msg-actions' }, actions),
+          ]
+        );
+      })
+    );
+
+    return el('div', { className: 'admin-stack' }, [subTabsBar, kpiGrid, filterBar, orderList]);
+  }
+
+  // Customers subtab
+  const customersCard = el('div', { className: 'admin-card' }, [
+    el('h4', { textContent: `Clientes registrados (${ms.customers.length})` }),
+    ms.customers.length === 0
+      ? el('p', { className: 'admin-muted', textContent: 'Todavía no hay datos de clientes. Aparecen automáticamente al recibir pedidos desde la bolsa de Moda.' })
+      : el('div', { className: 'admin-table-wrap' }, [
+          el('table', { className: 'admin-table' }, [
+            el('thead', {}, [
+              el('tr', {}, [
+                el('th', { textContent: 'Cliente' }),
+                el('th', { textContent: 'WhatsApp / Tel' }),
+                el('th', { textContent: 'Email' }),
+                el('th', { textContent: 'Ciudad' }),
+                el('th', { textContent: 'Pedidos' }),
+                el('th', { textContent: 'Total' }),
+                el('th', { textContent: 'Último pedido' }),
+              ]),
+            ]),
+            el(
+              'tbody',
+              {},
+              ms.customers.map((c) => {
+                const wa = buildCustomerWaUrl(c.phone, `Hola ${c.name}, te escribimos de La Gravedad de los Vivos.`);
+                return el('tr', {}, [
+                  el('td', { textContent: c.name }),
+                  el('td', {}, wa
+                    ? [el('a', { href: wa, target: '_blank', rel: 'noopener noreferrer', style: 'color:#86efac', textContent: c.phone })]
+                    : [document.createTextNode(c.phone || '—')]),
+                  el('td', {}, c.email
+                    ? [el('a', { href: `mailto:${encodeURIComponent(c.email)}`, style: 'color:#ccc', textContent: c.email })]
+                    : [document.createTextNode('—')]),
+                  el('td', { textContent: c.city || '—' }),
+                  el('td', { textContent: `${c.ordersCount} (${c.confirmedCount} conf.)` }),
+                  el('td', { textContent: formatARS(c.totalSpent) }),
+                  el('td', { textContent: c.lastDay ? `${c.lastDay}${c.lastCode ? ` · ${c.lastCode}` : ''}` : '—' }),
+                ]);
+              })
+            ),
+          ]),
+        ]),
+  ]);
+
+  return el('div', { className: 'admin-stack' }, [subTabsBar, kpiGrid, customersCard]);
+}
+
 function render() {
   const root = document.getElementById('adminDock');
   if (!root) return;
@@ -1408,8 +2342,9 @@ function render() {
       onclick: () => {
         adminOpen = !adminOpen;
         if (adminOpen && isVerifiedAdmin) {
-          if (!analyticsLoaded && !analyticsLoading && activeTab === 'analytics') loadAnalytics();
+          if (!analyticsLoaded && !analyticsLoading && (activeTab === 'analytics' || activeTab === 'moda')) loadAnalytics();
           if (!messagesLoaded && !messagesLoading) loadMessages();
+          if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
         }
         render();
       },
@@ -1447,13 +2382,92 @@ function render() {
         })
       );
     } else {
+      const emailInput = el('input', {
+        type: 'email',
+        name: 'adminEmail',
+        autocomplete: 'email',
+        placeholder: 'adriangonzalezservicios@gmail.com',
+        required: true,
+        maxLength: 200,
+      });
+      emailInput.value = adminEmailDraft;
+      emailInput.addEventListener('input', () => {
+        adminEmailDraft = emailInput.value;
+      });
+
+      const passInput = el('input', {
+        type: 'password',
+        name: 'adminPassword',
+        autocomplete: 'current-password',
+        placeholder: 'Tu contraseña',
+        required: true,
+        maxLength: 200,
+      });
+      passInput.value = adminPasswordDraft;
+      passInput.addEventListener('input', () => {
+        adminPasswordDraft = passInput.value;
+      });
+
+      const emailForm = el('form', { className: 'admin-auth-form', onsubmit: (e) => startEmailSignIn(e) }, [
+        el('label', { className: 'admin-field' }, [
+          el('span', { textContent: 'Correo electrónico' }),
+          emailInput,
+        ]),
+        el('label', { className: 'admin-field' }, [
+          el('span', { textContent: 'Contraseña' }),
+          passInput,
+        ]),
+        el('div', { className: 'admin-toolbar' }, [
+          el('button', {
+            type: 'submit',
+            className: 'admin-btn-primary',
+            disabled: authBusy,
+            textContent: authBusy ? 'Ingresando…' : 'Ingresar con correo',
+          }),
+          el('button', {
+            type: 'button',
+            className: 'admin-auth-link-btn',
+            disabled: authBusy,
+            textContent: 'Crear o restablecer contraseña',
+            onclick: () => requestPasswordReset(),
+          }),
+        ]),
+      ]);
+
       actions.push(
-        el('button', {
-          type: 'button',
-          className: 'admin-btn-primary',
-          disabled: authBusy,
-          textContent: authBusy ? 'Abriendo Google…' : 'Ingresar con Google',
-          onclick: () => startAdminSignIn(),
+        emailForm,
+        el('div', { className: 'admin-auth-divider', textContent: 'o también' }),
+        el('div', { className: 'admin-toolbar' }, [
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            disabled: authBusy,
+            textContent: authBusy ? 'Abriendo Google…' : 'Ingresar con Google',
+            onclick: () => startAdminSignIn(),
+          }),
+          notice?.type === 'error'
+            ? el('a', {
+                href: '/#admin',
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                className: 'admin-btn-secondary',
+                textContent: 'Abrir en pestaña nueva ↗',
+                style: 'text-decoration:none',
+              })
+            : null,
+        ])
+      );
+    }
+
+    if (initError) {
+      actions.push(
+        el('a', {
+          href: '/#admin',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          className: 'admin-btn-secondary',
+          textContent: 'Abrir en pestaña nueva ↗',
+          style: 'text-decoration:none',
         })
       );
     }
@@ -1464,7 +2478,7 @@ function render() {
         el('h3', { textContent: 'Administración y analíticas' }),
         el('p', {
           className: 'admin-muted',
-          textContent: 'Iniciá sesión con la cuenta de Google autorizada para editar el contenido del sitio y consultar las estadísticas.',
+          textContent: 'Ingresá con tu correo y contraseña (sin ventanas emergentes de Google) o usá el botón de Google.',
         }),
         ...actions,
       ])
@@ -1474,32 +2488,56 @@ function render() {
   }
 
   if (!isVerifiedAdmin) {
-    const reasonText = !currentUser.emailVerified
-      ? `La cuenta ${currentUser.email || 'actual'} todavía no tiene el correo verificado en Google.`
-      : `Sesión iniciada como ${currentUser.email || 'usuario'}. Este panel solo está disponible para la cuenta administradora autorizada.`;
+    const unverified = !currentUser.emailVerified;
+    const reasonText = unverified
+      ? `La cuenta ${currentUser.email || 'actual'} todavía no tiene el correo verificado. Verificalo desde el enlace en tu email para habilitar el acceso.`
+      : `Sesión iniciada como ${currentUser.email || 'usuario'}. Este panel solo está disponible para las cuentas administradoras autorizadas.`;
+    const buttons = [];
+    if (unverified) {
+      buttons.push(
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-primary',
+          disabled: authBusy,
+          textContent: 'Ya verifiqué mi correo',
+          onclick: () => refreshCurrentUserVerification(),
+        }),
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-secondary',
+          disabled: authBusy,
+          textContent: 'Reenviar verificación',
+          onclick: () => resendVerificationEmail(),
+        })
+      );
+    } else {
+      buttons.push(
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-primary',
+          disabled: authBusy,
+          textContent: 'Cambiar de cuenta Google',
+          onclick: () => startAdminSignIn(),
+        })
+      );
+    }
+    buttons.push(
+      el('button', {
+        type: 'button',
+        className: 'admin-btn-secondary',
+        textContent: 'Cerrar sesión',
+        onclick: () => signOut(auth),
+      })
+    );
     panel.append(
       el('div', { className: 'admin-auth-box' }, [
         el('small', { textContent: 'ACCESO RESTRINGIDO' }),
-        el('h3', { textContent: 'Cuenta no autorizada' }),
+        el('h3', { textContent: unverified ? 'Falta verificar tu correo' : 'Cuenta no autorizada' }),
         el('p', {
           className: 'admin-muted',
           textContent: reasonText,
         }),
-        el('div', { className: 'admin-toolbar' }, [
-          el('button', {
-            type: 'button',
-            className: 'admin-btn-primary',
-            disabled: authBusy,
-            textContent: 'Cambiar de cuenta Google',
-            onclick: () => startAdminSignIn(),
-          }),
-          el('button', {
-            type: 'button',
-            className: 'admin-btn-secondary',
-            textContent: 'Cerrar sesión',
-            onclick: () => signOut(auth),
-          }),
-        ]),
+        el('div', { className: 'admin-toolbar' }, buttons),
       ])
     );
     root.append(panel);
@@ -1521,6 +2559,9 @@ function render() {
         analyticsRows = [];
         messagesLoaded = false;
         messagesRows = [];
+        modaOrdersLoaded = false;
+        modaOrdersRows = [];
+        confirmDeleteOrderId = null;
         signOut(auth);
       },
     }),
@@ -1528,6 +2569,8 @@ function render() {
 
   const unreadBadge = messagesRows.filter((m) => m.status === 'unread').length;
   const messagesLabel = unreadBadge > 0 ? `Mensajes (${unreadBadge})` : 'Mensajes';
+  const pendingOrdersBadge = modaOrdersRows.filter((o) => (o.status || 'pending') === 'pending').length;
+  const modaLabel = pendingOrdersBadge > 0 ? `Moda (${pendingOrdersBadge})` : 'Moda';
 
   const tabs = el('div', { className: 'admin-tabs', role: 'tablist' }, [
     el('button', {
@@ -1540,6 +2583,19 @@ function render() {
         activeTab = 'analytics';
         if (!analyticsLoaded && !analyticsLoading) loadAnalytics();
         else render();
+      },
+    }),
+    el('button', {
+      type: 'button',
+      role: 'tab',
+      'aria-selected': String(activeTab === 'moda'),
+      className: activeTab === 'moda' ? 'admin-tab active' : 'admin-tab',
+      textContent: modaLabel,
+      onclick: () => {
+        activeTab = 'moda';
+        if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+        if (!analyticsLoaded && !analyticsLoading) loadAnalytics();
+        render();
       },
     }),
     el('button', {
@@ -1571,17 +2627,78 @@ function render() {
   const content =
     activeTab === 'analytics'
       ? renderAnalyticsTab()
-      : activeTab === 'messages'
-        ? renderMessagesTab()
-        : renderEditorTab();
+      : activeTab === 'moda'
+        ? renderModaTab()
+        : activeTab === 'messages'
+          ? renderMessagesTab()
+          : renderEditorTab();
 
   panel.append(header, tabs, content);
   root.append(panel);
 }
 
+function shouldAutoOpenAdmin() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return (
+      window.location.hash === '#admin' ||
+      window.location.pathname === '/admin' ||
+      new URLSearchParams(window.location.search).get('admin') === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function openAdminPanel({ scroll = true } = {}) {
+  adminOpen = true;
+  if (isVerifiedAdmin) {
+    if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
+      loadAnalytics();
+    }
+    if (!messagesLoaded && !messagesLoading) loadMessages();
+    if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+  }
+  render();
+  if (scroll) {
+    const dock = document.getElementById('adminDock');
+    if (dock) {
+      requestAnimationFrame(() => dock.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  }
+}
+
 async function init() {
   initError = null;
+  if (shouldAutoOpenAdmin()) {
+    adminOpen = true;
+  }
   render();
+
+  if (typeof window !== 'undefined' && !window.__gravedadAdminRoutesBound) {
+    window.__gravedadAdminRoutesBound = true;
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#admin') {
+        openAdminPanel({ scroll: true });
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+      if (target.closest('#footerAdminLink, a[href="#admin"]')) {
+        e.preventDefault();
+        if (window.location.hash !== '#admin') {
+          try {
+            history.pushState(null, '', '#admin');
+          } catch {
+            // ignore history errors inside sandboxed contexts
+          }
+        }
+        openAdminPanel({ scroll: true });
+      }
+    });
+  }
+
   try {
     const res = await fetch('/api/firebase-config', { cache: 'no-store' });
     if (!res.ok) {
@@ -1602,17 +2719,26 @@ async function init() {
       currentUser = user;
       isVerifiedAdmin = user ? await checkAdminStatus(user) : false;
       if (isVerifiedAdmin && adminOpen) {
-        if (activeTab === 'analytics' && !analyticsLoaded && !analyticsLoading) {
+        if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
           await loadAnalytics();
         }
         if (!messagesLoaded && !messagesLoading) {
           loadMessages();
+        }
+        if (!modaOrdersLoaded && !modaOrdersLoading) {
+          loadModaOrders();
         }
       }
       render();
     });
 
     render();
+    if (adminOpen) {
+      const dock = document.getElementById('adminDock');
+      if (dock) {
+        setTimeout(() => dock.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      }
+    }
 
     if (typeof window !== 'undefined') {
       testConnection();

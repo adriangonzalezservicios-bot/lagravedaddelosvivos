@@ -131,6 +131,7 @@ app.get('/libro/tomo-1.pdf', (_req, res) => {
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/libro', express.static(path.join(__dirname, 'libro')));
 app.use('/audio', express.static(path.join(__dirname, 'audio')));
+app.use('/moda', express.static(path.join(__dirname, 'moda')));
 
 app.get('/drive-uploader.js', (_req, res) => {
   res.sendFile(path.join(__dirname, 'drive-uploader.js'));
