@@ -312,7 +312,7 @@ function openItem(k){
    btn.onclick=()=>{size=btn.dataset.size;sync()}
   }
   el('variant').textContent=sku;
-  el('limit').textContent=p.hold?'Consultá disponibilidad y talles por WhatsApp.':size==='CONSULTAR'?'Consultá por los talles disponibles.':full?'Alcanzaste el máximo previsto para este talle.':'Disponibilidad a confirmar por WhatsApp.';
+  el('limit').textContent=p.hold?'Consultá disponibilidad y talles por WhatsApp.':size==='CONSULTAR'?'Consultá por los talles disponibles.':full?'Alcanzaste el máximo previsto para este talle.':directConfig.enabled&&Number(directConfig.available?.[sku]||0)>0?'Disponible para compra online.':'Disponibilidad a confirmar por WhatsApp.';
   el('measure').href='https://wa.me/5491133672920?text='+encodeURIComponent('Hola, ¿me pasás medidas y foto de '+p.item+' '+p.name+' '+sku+'?');
   el('add').textContent=p.hold?'Consultar disponibilidad ↗':full?'Ver bolsa':size==='CONSULTAR'?'Consultar en la bolsa':'Agregar a la bolsa';
   el('add').onclick=()=>{if(p.hold){window.open(el('measure').href,'_blank','noopener');return;}if(!full){change(sku,1);window.gravedadModa?.track('moda_add_bag','moda',p.item+' · '+p.name+' ('+size+')')}box.close();bag.showModal()}
@@ -333,7 +333,8 @@ function change(sku,d){
  try{localStorage.grv01=JSON.stringify(order)}catch{}
  render()
 }
-const checkoutDraft={name:'',phone:'',email:'',city:'',notes:''};
+const checkoutDraft={name:'',phone:'',email:'',city:'',notes:'',deliveryCode:'',address:'',zip:''};
+let directConfig={enabled:false,delivery:[]},directBusy=false,directAttempt=null;try{directAttempt=JSON.parse(sessionStorage.getItem('grv_mp_attempt')||'null')}catch{};
 let lastOrderResult=null;
 function escAttr(s){return String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function render(){
@@ -376,6 +377,39 @@ function render(){
  <p id="coStatus" class="bag-status" role="status" aria-live="polite"></p>
  </form>
  <a class="bag-wa-alt" target="_blank" rel="noopener" href="${escAttr(directWa)}">Solicitar por WhatsApp sin completar el formulario ↗</a>`;
+ if(directConfig.enabled&&directConfig.delivery.length&&lineItems.every(i=>Number(directConfig.available?.[i.sku]||0)>=i.qty)){
+  const methods=directConfig.delivery;
+  if(!methods.some(d=>d.code===checkoutDraft.deliveryCode))checkoutDraft.deliveryCode=methods[0].code;
+  const section=document.createElement('section');section.className='bag-ready';section.innerHTML=`<h3>Pagar online con Mercado Pago</h3>
+   <p>Usá el correo y los datos de contacto de arriba. El stock se verifica antes de abrir Mercado Pago.</p>
+   <label class="bag-field">Entrega<select id="mpDelivery">${methods.map(d=>`<option value="${escAttr(d.code)}" ${d.code===checkoutDraft.deliveryCode?'selected':''}>${escAttr(d.label)} · ${money(d.fee_ars)}</option>`).join('')}</select></label>
+   <div id="mpAddressFields"><label class="bag-field">Dirección completa (calle, número, localidad y provincia)<input id="mpAddress" autocomplete="street-address" maxlength="250" value="${escAttr(checkoutDraft.address)}"></label><label class="bag-field">Código postal<input id="mpZip" autocomplete="postal-code" maxlength="15" value="${escAttr(checkoutDraft.zip)}"></label></div>
+   <h3 id="mpTotal"></h3><button class="cta" type="button" id="mpPay">Pagar con Mercado Pago ↗</button><p class="bag-status" id="mpStatus" role="status" aria-live="polite"></p>`;
+  el('checkoutForm').after(section);
+  const displayTotal=()=>{let d=methods.find(d=>d.code===checkoutDraft.deliveryCode);el('mpAddressFields').hidden=!d.requires_address;el('mpTotal').textContent='Total final '+money(total+Number(d.fee_ars));};
+  el('mpDelivery').onchange=e=>{checkoutDraft.deliveryCode=e.target.value;displayTotal();};
+  el('mpAddress').oninput=e=>{checkoutDraft.address=e.target.value;};el('mpZip').oninput=e=>{checkoutDraft.zip=e.target.value;};displayTotal();
+  el('mpPay').disabled=directBusy;
+  el('mpPay').onclick=async()=>{
+   if(directBusy)return;
+   const result=el('mpStatus'),btn=el('mpPay'),d=methods.find(d=>d.code===checkoutDraft.deliveryCode);
+   const data={cart:lineItems.map(({sku,qty})=>({sku,qty})),name:checkoutDraft.name.trim(),phone:checkoutDraft.phone.trim(),email:checkoutDraft.email.trim(),deliveryCode:d.code,address:d.requires_address?checkoutDraft.address.trim():'',zip:d.requires_address?checkoutDraft.zip.trim():'',expectedTotal:total+Number(d.fee_ars)};
+   if(!data.name||!data.phone||!data.email||d.requires_address&&(!data.address||!data.zip)){result.textContent='Completá nombre, teléfono, email y datos de entrega antes de pagar.';return;}
+   const raw=new TextEncoder().encode(JSON.stringify(data));const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw))).map(x=>x.toString(16).padStart(2,'0')).join('');if(directBusy)return;if(directAttempt&&directAttempt.key!==key){result.textContent='Hay una solicitud de pago pendiente de verificar. Consultanos por WhatsApp antes de crear otro pedido.';return;}
+   if(!directAttempt){directAttempt={key,requestId:crypto.randomUUID()};try{sessionStorage.setItem('grv_mp_attempt',JSON.stringify(directAttempt))}catch{}}
+   directBusy=true;btn.disabled=true;result.textContent='Verificando total y disponibilidad…';
+   try{
+    const r=await fetch('/api/gravedad-checkout/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,requestId:directAttempt.requestId})}),j=await r.json();
+    if(!r.ok){if([400,409,415].includes(r.status)){directAttempt=null;try{sessionStorage.removeItem('grv_mp_attempt')}catch{}}throw new Error(j.error||'No se pudo iniciar el pago.');}
+    const url=new URL(j.checkout_url);
+    if(url.protocol!=='https:'||!['www.mercadopago.com.ar','mercadopago.com.ar'].includes(url.hostname)||!url.pathname.startsWith('/checkout/'))throw new Error('No se pudo verificar el enlace.');
+    if(j.total!==data.expectedTotal)throw new Error('El monto cambió. Consultanos antes de pagar.');
+    try{sessionStorage.setItem('grv_mp_'+j.ref,JSON.stringify(data.cart));}catch{}
+    location.assign(url.href);
+   }catch(e){result.textContent=e.message||'No se pudo iniciar el pago. Reintentá o consultanos.';}
+   finally{directBusy=false;btn.disabled=false;}
+  };
+ }
  const syncField=(id,key)=>{const node=el(id);if(node)node.addEventListener('input',()=>{checkoutDraft[key]=node.value;const ready=el('coReady'),btn=el('coSubmit');if(ready&&!ready.hidden){ready.hidden=true;ready.replaceChildren();if(btn){btn.disabled=false;btn.textContent='Solicitar link de Mercado Pago ↗'}}})};
  syncField('coName','name');syncField('coPhone','phone');syncField('coEmail','email');syncField('coCity','city');syncField('coNotes','notes');
  const form=el('checkoutForm');
@@ -440,7 +474,18 @@ for(const dialog of document.querySelectorAll('dialog')){
  }
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 }
-cart.onclick=()=>{lastOrderResult=null;bag.showModal();render()};show('TOD');render()
+cart.onclick=()=>{lastOrderResult=null;bag.showModal();render()};show('TOD');render();
+(async()=>{
+ try{const r=await fetch('/api/gravedad-checkout/config',{cache:'no-store'});if(r.ok){const cfg=await r.json();if(cfg.enabled&&Array.isArray(cfg.delivery)&&cfg.delivery.length){directConfig=cfg;document.querySelector('.shop-payment').textContent='Mercado Pago · Pagá online las prendas con disponibilidad confirmada.';for(const [sku,n] of Object.entries(cfg.available||{})){if(stock[sku]&&Number.isSafeInteger(n)&&n>0)stock[sku].max=Math.min(stock[sku].max,n);}render();}}}catch{}
+ const ref=new URLSearchParams(location.search).get('checkout_ref');if(!ref||!/^[a-f0-9-]{36}$/i.test(ref))return;
+ const notice=document.createElement('div');notice.className='payment-note';notice.setAttribute('role','status');notice.textContent='Verificando el estado de tu pago…';document.querySelector('.shop-payment').after(notice);
+ try{const r=await fetch('/api/gravedad-checkout/status/'+encodeURIComponent(ref),{cache:'no-store'});if(!r.ok)throw new Error();const j=await r.json();
+  if(j.status==='paid'){directAttempt=null;try{sessionStorage.removeItem('grv_mp_attempt')}catch{};notice.textContent='Pago confirmado por Mercado Pago · '+money(j.total)+'. Guardá tu referencia: '+ref;try{const purchased=JSON.parse(sessionStorage.getItem('grv_mp_'+ref)||'[]');for(const {sku,qty} of purchased){if(stock[sku]&&order[sku]){order[sku]=Math.max(0,order[sku]-qty);if(!order[sku])delete order[sku]}}sessionStorage.removeItem('grv_mp_'+ref);localStorage.grv01=JSON.stringify(order);render()}catch{}}
+  else if(['failed','canceled','expired','creation_failed'].includes(j.status)){directAttempt=null;try{sessionStorage.removeItem('grv_mp_attempt')}catch{};notice.textContent='El pago no se completó. Consultanos si necesitás ayuda.';}
+  else notice.textContent='Pago pendiente de confirmación. No hagas otro pago. Referencia: '+ref;
+ }catch{notice.textContent='No pudimos verificar el estado del pago ahora. No lo repitas; consultanos con esta referencia: '+ref;}
+})();
+
 </script><script type="module" src="moda-firebase.js"></script></body></html>
 
 
