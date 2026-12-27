@@ -120,7 +120,7 @@ let authReady = false;
 let authBusy = false;
 let initError = null;
 let adminOpen = false;
-let activeTab = 'analytics';
+let activeTab = new URLSearchParams(window.location.search).get('panel') === 'moda' ? 'moda' : 'analytics';
 let liveConfig = cloneConfig(DEFAULT_CONFIG);
 let draftConfig = cloneConfig(DEFAULT_CONFIG);
 let analyticsRows = [];
@@ -2447,7 +2447,7 @@ function render() {
           }),
           notice?.type === 'error'
             ? el('a', {
-                href: '/#admin',
+                href: '/arte/?admin=1#admin',
                 target: '_blank',
                 rel: 'noopener noreferrer',
                 className: 'admin-btn-secondary',
@@ -2462,7 +2462,7 @@ function render() {
     if (initError) {
       actions.push(
         el('a', {
-          href: '/#admin',
+          href: '/arte/?admin=1#admin',
           target: '_blank',
           rel: 'noopener noreferrer',
           className: 'admin-btn-secondary',
@@ -2633,7 +2633,12 @@ function render() {
           ? renderMessagesTab()
           : renderEditorTab();
 
-  panel.append(header, tabs, content);
+  const liveStorePanel = el('div', { className: 'admin-notice' }, [
+    el('strong', {textContent:'Tienda GRAVEDAD · cobros y stock actuales'}),
+    el('p', {className:'admin-muted', textContent:'Los cobros online y el stock actual se guardan en Cloudflare. Las solicitudes de arrepentimiento llegan a Mensajes.'}),
+    el('a', {className:'admin-btn-secondary', href:'https://dash.cloudflare.com/76e3320ad2ff5c7f815f699ec8b3ca15/workers/d1/databases/3ffdb344-08d5-4020-a294-83d9d1a8f346/studio',target:'_blank',rel:'noopener noreferrer',textContent:'Abrir pedidos y stock (Cloudflare) ↗'})
+  ]);
+  panel.append(header, tabs, ...(activeTab === 'moda' ? [liveStorePanel] : []), content);
   root.append(panel);
 }
 
@@ -2700,14 +2705,18 @@ async function init() {
   }
 
   try {
-    const res = await fetch('/api/firebase-config', { cache: 'no-store' });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+    // Static Cloudflare hosting has no Express /api/firebase-config endpoint.
+    // Web SDK config is public; Firebase Authentication and Firestore rules still enforce access.
+    let cfg;
+    for (const path of ['/firebase-applet-config.json', '/api/firebase-config']) {
+      try {
+        const res = await fetch(path, { cache: 'no-store' });
+        if (!res.ok) continue;
+        const candidate = await res.json();
+        if (candidate?.apiKey && candidate?.firestoreDatabaseId && candidate?.projectId && candidate?.authDomain) { cfg = candidate; break; }
+      } catch { /* try the alternate deployment route */ }
     }
-    const cfg = await res.json();
-    if (!cfg?.apiKey || !cfg?.firestoreDatabaseId) {
-      throw new Error('Configuración de Firebase incompleta');
-    }
+    if (!cfg) throw new Error('Configuración de Firebase incompleta');
     app = getApps().length ? getApp() : initializeApp(cfg);
     auth = getAuth(app);
     db = getFirestore(app, cfg.firestoreDatabaseId);
