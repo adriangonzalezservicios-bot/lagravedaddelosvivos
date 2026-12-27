@@ -1,0 +1,11 @@
+{
+ "name":"gravedad-checkout",
+ "main":"worker-live.mjs",
+ "compatibility_date":"2026-12-17",
+ "workers_dev":false,
+ "routes":[{"pattern":"lagravedaddelosvivos.com.ar/api/gravedad-checkout/*","zone_name":"lagravedaddelosvivos.com.ar"}],
+ "vars":{"CHECKOUT_MODE":"live"},
+ "d1_databases":[{"binding":"CHECKOUT_DB","database_name":"gravedad-checkout-live","database_id":"3ffdb344-08d5-4020-a294-83d9d1a8f346"}],
+ "triggers":{"crons":["*/10 * * * *"]},
+ "observability":{"enabled":false}
+}
