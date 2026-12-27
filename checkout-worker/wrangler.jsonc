@@ -1,0 +1,10 @@
+{
+ "name":"gravedad-checkout-test",
+ "main":"worker.mjs",
+ "compatibility_date":"2026-12-17",
+ "workers_dev":true,
+ "vars":{"CHECKOUT_MODE":"test"},
+ "d1_databases":[{"binding":"CHECKOUT_DB","database_name":"gravedad-checkout-test","database_id":"235e69c9-1bfc-48ef-a541-ef38656919ed"}],
+ "triggers":{"crons":["*/10 * * * *"]},
+ "observability":{"enabled":false}
+}
