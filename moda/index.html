@@ -377,8 +377,8 @@ function render(){
  <p id="coStatus" class="bag-status" role="status" aria-live="polite"></p>
  </form>
  <a class="bag-wa-alt" target="_blank" rel="noopener" href="${escAttr(directWa)}">Solicitar por WhatsApp sin completar el formulario ↗</a>`;
- if(directConfig.enabled&&directConfig.delivery.length&&lineItems.every(i=>Number(directConfig.available?.[i.sku]||0)>=i.qty)){
-  const methods=directConfig.delivery;
+ if(directConfig.enabled&&directConfig.delivery.some(d=>d.max_items==null||count<=d.max_items)&&lineItems.every(i=>Number(directConfig.available?.[i.sku]||0)>=i.qty)){
+  const methods=directConfig.delivery.filter(d=>d.max_items==null||count<=d.max_items);
   if(!methods.some(d=>d.code===checkoutDraft.deliveryCode))checkoutDraft.deliveryCode=methods[0].code;
   const section=document.createElement('section');section.className='bag-ready';section.innerHTML=`<h3>Pagar online con Mercado Pago</h3>
    <p>Usá el correo y los datos de contacto de arriba. El stock se verifica antes de abrir Mercado Pago.</p>
@@ -410,6 +410,7 @@ function render(){
    finally{directBusy=false;btn.disabled=false;}
   };
  }
+ if(directConfig.enabled&&directConfig.delivery.length&&!directConfig.delivery.some(d=>d.max_items==null||count<=d.max_items)){const n=document.createElement('p');n.className='bag-status';n.textContent='Por el tamaño del pedido, te cotizamos el envío por WhatsApp.';el('checkoutForm').after(n);}
  const syncField=(id,key)=>{const node=el(id);if(node)node.addEventListener('input',()=>{checkoutDraft[key]=node.value;const ready=el('coReady'),btn=el('coSubmit');if(ready&&!ready.hidden){ready.hidden=true;ready.replaceChildren();if(btn){btn.disabled=false;btn.textContent='Solicitar link de Mercado Pago ↗'}}})};
  syncField('coName','name');syncField('coPhone','phone');syncField('coEmail','email');syncField('coCity','city');syncField('coNotes','notes');
  const form=el('checkoutForm');
