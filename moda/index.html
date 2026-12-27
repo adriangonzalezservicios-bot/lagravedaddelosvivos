@@ -103,7 +103,7 @@ dialog::backdrop{background:#000c}
 .bag-field{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#b8b8b8}
 .bag-field input,.bag-field textarea{background:#111;border:1px solid #3c3c3c;border-radius:3px;padding:7px 9px;font-size:13px;color:#fff;width:100%}
 .bag-field textarea{min-height:54px;resize:vertical}
-.bag-status{font-size:12.5px;margin:4px 0 0;color:#ccc}
+.payment-note{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #3a4045;background:#191c1f;border-radius:5px;margin:10px 0;color:#ddd;font-size:13px}.mp-badge{color:#69c7ff;font-weight:750;white-space:nowrap}.payment-note small{font-size:12px;color:#bcbcbc}.shop-payment{font-size:12px;color:#bcbcbc;margin:0 0 12px}.bag-ready{margin:8px 0;padding:10px;border:1px solid #37536b;border-radius:4px;background:#151f27}.bag-ready a{display:block;text-align:center;margin-top:8px}.bag-status{font-size:12.5px;margin:4px 0 0;color:#ccc}
 .bag-status.ok{color:#86efac}
 .bag-status.err{color:#fca5a5}
 .bag-wa-alt{display:inline-block;text-align:center;font-size:12px;color:#aaa;text-decoration:underline;margin-top:6px;width:100%}
@@ -203,6 +203,7 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 </div></section>
 <hr><section id="shop">
 <div class="shop-head"><h2>Colección</h2></div>
+<p class="shop-payment"><span class="mp-badge">Mercado Pago</span> · Pagá mediante un enlace seguro, una vez confirmado tu pedido.</p>
 <div class="filter-bar">
 <div class="filter-row-top"><div id="filters"></div><span id="status" aria-live="polite"></span></div>
 <div class="tools">
@@ -216,7 +217,7 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 <section id="book"></section>
 <h2>Antes de pedir</h2>
 <details><summary>¿Cómo elijo el talle?</summary><p>Medí una prenda que te quede bien, en plano. Anotá el ancho de axila a axila y el largo desde el hombro al ruedo. Pedinos la tabla del modelo por WhatsApp para comparar.</p></details>
-<details><summary>Pago, entrega y cambios</summary><p>Revisá la bolsa y abrí la consulta por WhatsApp. Enviá el mensaje para coordinar disponibilidad, medio de pago, costo de envío y condiciones de cambio antes de confirmar. La bolsa no reserva unidades.</p></details>
+<details><summary>Pago con Mercado Pago, entrega y cambios</summary><p>Elegí las prendas, talles y cantidades y solicitá tu link de Mercado Pago desde la bolsa. Primero te confirmamos por WhatsApp la disponibilidad, el costo de envío y el importe final. Después recibís un enlace de pago para completar la compra en Mercado Pago. Los medios de pago y cuotas disponibles se muestran en Mercado Pago antes de pagar. La bolsa no reserva unidades. Consultá las condiciones de entrega y cambios antes de confirmar.</p></details>
 <dialog id="detail"></dialog>
 </main>
 <footer><a href="/">← La Gravedad de los Vivos</a><div style="display:flex;gap:14px;align-items:center"><a href="/#admin" style="color:#888;font-size:12px">Admin</a><a href="https://wa.me/5491133672920" target="_blank" rel="noopener">WhatsApp ↗</a></div></footer>
@@ -336,7 +337,7 @@ const checkoutDraft={name:'',phone:'',email:'',city:'',notes:''};
 let lastOrderResult=null;
 function escAttr(s){return String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function render(){
- let subtotal=0,count=0,msg=['Hola GRAVEDAD, ¿me confirmás disponibilidad y envío de estas prendas?'];
+ let subtotal=0,count=0,msg=['Hola GRAVEDAD, quiero solicitar un link de pago de Mercado Pago. ¿Me confirmás disponibilidad y envío de estas prendas?'];
  const lineItems=[];
  items.innerHTML=Object.entries(order).map(([sku,n])=>{
  const p=stock[sku],desc=p.item+' · '+p.name+' · '+p.color+' · '+sizeLabel(p.size);
@@ -348,7 +349,7 @@ function render(){
  cart.textContent='Bolsa ('+count+')';
  const discount=0,total=subtotal;
  if(discount)msg.push('Combos −'+money(discount));
- msg.push('Total sin envío '+money(total));
+ msg.push('Subtotal de prendas, sin envío: '+money(total),'Forma de pago: Mercado Pago. Solicito link por el importe final una vez confirmado el pedido.');
  if(!count){
   items.innerHTML='Tu bolsa está vacía.';
   if(lastOrderResult){
@@ -358,8 +359,9 @@ function render(){
  }
  const directWa='https://wa.me/5491133672920?text='+encodeURIComponent(msg.join('\n'));
  items.innerHTML+=`<hr>${discount?'<div style="font-size:13px;color:#86efac">Combos −'+money(discount)+'</div>':''}<h3 style="margin:6px 0">Total sin envío ${money(total)}</h3>
+ <div class="payment-note"><span class="mp-badge">Mercado Pago</span><small>Recibí tu link seguro por WhatsApp después de confirmar stock y envío.</small></div>
  <form class="bag-form" id="checkoutForm">
- <small>Tus datos para registrar el pedido</small>
+ <small>Tus datos para solicitar el pago</small>
  <div class="bag-form-grid">
  <label class="bag-field">Nombre y apellido *<input id="coName" required maxlength="120" autocomplete="name" value="${escAttr(checkoutDraft.name)}"></label>
  <label class="bag-field">WhatsApp / Teléfono *<input id="coPhone" required maxlength="30" autocomplete="tel" placeholder="11 3367-2920" value="${escAttr(checkoutDraft.phone)}"></label>
@@ -369,11 +371,12 @@ function render(){
  <label class="bag-field">Ciudad / Barrio<input id="coCity" maxlength="160" autocomplete="address-level2" value="${escAttr(checkoutDraft.city)}"></label>
  </div>
  <label class="bag-field">Notas (talle, envío, consulta)<textarea id="coNotes" maxlength="1000">${escAttr(checkoutDraft.notes)}</textarea></label>
- <button id="coSubmit" type="submit" class="cta">Registrar pedido y enviar por WhatsApp ↗</button>
+ <button id="coSubmit" type="submit" class="cta">Solicitar link de Mercado Pago ↗</button>
+ <div id="coReady" hidden></div>
  <p id="coStatus" class="bag-status" role="status" aria-live="polite"></p>
  </form>
- <a class="bag-wa-alt" target="_blank" rel="noopener" href="${escAttr(directWa)}">Solo consultar sin registrar datos ↗</a>`;
- const syncField=(id,key)=>{const node=el(id);if(node)node.addEventListener('input',()=>{checkoutDraft[key]=node.value})};
+ <a class="bag-wa-alt" target="_blank" rel="noopener" href="${escAttr(directWa)}">Solicitar por WhatsApp sin completar el formulario ↗</a>`;
+ const syncField=(id,key)=>{const node=el(id);if(node)node.addEventListener('input',()=>{checkoutDraft[key]=node.value;const ready=el('coReady'),btn=el('coSubmit');if(ready&&!ready.hidden){ready.hidden=true;ready.replaceChildren();if(btn){btn.disabled=false;btn.textContent='Solicitar link de Mercado Pago ↗'}}})};
  syncField('coName','name');syncField('coPhone','phone');syncField('coEmail','email');syncField('coCity','city');syncField('coNotes','notes');
  const form=el('checkoutForm');
  if(form)form.onsubmit=async e=>{
@@ -386,36 +389,47 @@ function render(){
   if(checkoutDraft.email.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(checkoutDraft.email.trim())){
    setSt('El correo electrónico no es válido.','err');return;
   }
-  if(btn){btn.disabled=true;btn.textContent='Registrando pedido…'}
-  setSt('Guardando pedido…','');
+  if(btn){btn.disabled=true;btn.textContent='Preparando solicitud…'}
+  setSt('Preparando pedido…','');
+  // A missing order backend must not block a WhatsApp payment request.
+  let saved=null;
   try{
-   const saved=window.gravedadModa?.submitOrder
-    ? await window.gravedadModa.submitOrder({
-       customerName:checkoutDraft.name,
-       customerPhone:checkoutDraft.phone,
-       customerEmail:checkoutDraft.email,
-       customerCity:checkoutDraft.city,
-       notes:checkoutDraft.notes,
-       items:lineItems,subtotal,discount,total
-      })
-    : {orderCode:'CONSULTA',total,subtotal,discount,itemCount:count};
+   if(window.gravedadModa?.submitOrder){
+    try{
+     saved=await window.gravedadModa.submitOrder({
+      customerName:checkoutDraft.name,customerPhone:checkoutDraft.phone,
+      customerEmail:checkoutDraft.email,customerCity:checkoutDraft.city,notes:checkoutDraft.notes,
+      items:lineItems,subtotal,discount,total
+     });
+    }catch(_err){ saved=null; }
+   }
    const fullMsg=[
-    `Hola GRAVEDAD, quiero confirmar el pedido ${saved.orderCode}:`,
-    `Nombre: ${checkoutDraft.name.trim()}`,
-    `Tel: ${checkoutDraft.phone.trim()}`,
-    checkoutDraft.email.trim()?`Email: ${checkoutDraft.email.trim()}`:'',
-    checkoutDraft.city.trim()?`Ciudad: ${checkoutDraft.city.trim()}`:'',
+    saved?.orderCode?'Hola GRAVEDAD, quiero solicitar un link de Mercado Pago para el pedido '+saved.orderCode+':':'Hola GRAVEDAD, quiero solicitar un link de Mercado Pago para este pedido:',
+    'Nombre: '+checkoutDraft.name.trim(),
+    'Tel: '+checkoutDraft.phone.trim(),
+    checkoutDraft.email.trim()?'Email: '+checkoutDraft.email.trim():'',
+    checkoutDraft.city.trim()?'Ciudad: '+checkoutDraft.city.trim():'',
     ...msg.slice(1),
-    checkoutDraft.notes.trim()?`Notas: ${checkoutDraft.notes.trim()}`:''
+    checkoutDraft.notes.trim()?'Notas: '+checkoutDraft.notes.trim():''
    ].filter(Boolean).join('\n');
    const waHref='https://wa.me/5491133672920?text='+encodeURIComponent(fullMsg);
-   lastOrderResult={orderCode:saved.orderCode,total,waHref};
-   order={};
-   try{localStorage.grv01='{}'}catch{}
-   render();
+   const ready=el('coReady');
+   if(ready){
+    ready.hidden=false;
+    ready.className='bag-ready';
+    ready.replaceChildren();
+    const p=document.createElement('p');
+    p.textContent=saved?.orderCode?'Pedido '+saved.orderCode+' registrado. Enviá tu solicitud para confirmar el importe final y recibir el link.':'Pedido preparado. Enviá tu solicitud por WhatsApp para confirmar el importe final y recibir el link de Mercado Pago.';
+    const a=document.createElement('a');
+    a.className='cta'; a.target='_blank'; a.rel='noopener'; a.href=waHref;
+    a.textContent='Enviar solicitud por WhatsApp ↗';
+    ready.append(p,a);
+   }
+   setSt('Todavía no se realizó ningún cobro.','ok');
+   if(btn){btn.disabled=true;btn.textContent='Solicitud preparada'}
   }catch(err){
-   setSt((err&&err.message?err.message:'No se pudo guardar el pedido.')+' Igual podés usar el enlace de WhatsApp de abajo.','err');
-   if(btn){btn.disabled=false;btn.textContent='Registrar pedido y enviar por WhatsApp ↗'}
+   setSt('No se pudo preparar el pedido. Podés usar el enlace de WhatsApp de abajo.','err');
+   if(btn){btn.disabled=false;btn.textContent='Solicitar link de Mercado Pago ↗'}
   }
  };
 }
