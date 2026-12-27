@@ -2,12 +2,21 @@ import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebase
 import {
   getFirestore,
   collection,
+  doc,
+  getDoc,
+  getDocs,
   addDoc,
+  writeBatch,
+  query,
+  where,
+  limit,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
 const SESSION_KEY = 'gravedad-analytics-sid';
 const MODA_PV_KEY = 'gravedad-analytics-moda-pv';
+const CATALOG_CACHE_KEY = 'gravedad-catalog-cache-v1';
+const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 
 let db = null;
 let initPromise = null;
@@ -134,15 +143,90 @@ async function submitOrder(input) {
     createdAt: serverTimestamp(),
   };
 
-  await addDoc(collection(store, 'modaOrders'), payload);
-  track('moda_order_submit', 'moda', `${orderCode} · $${total}`);
+  const batch = writeBatch(store);
+  const orderRef = doc(collection(store, 'modaOrders'));
+  const eventRef = doc(collection(store, 'analyticsEvents'));
+  batch.set(orderRef, payload);
+  batch.set(eventRef, {
+    eventType: 'moda_order_submit',
+    section: 'moda',
+    label: `${orderCode} · $${total}`.slice(0, 120),
+    sessionId: getSessionId(),
+    day: todayKey(),
+    createdAt: serverTimestamp(),
+  });
+  await batch.commit();
   return { orderCode, total, subtotal, discount, itemCount };
+}
+
+const imageCache = new Map();
+
+async function loadImage(imageId) {
+  const id = String(imageId || '').trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return '';
+  if (imageCache.has(id)) return imageCache.get(id);
+  try {
+    const store = await ensureDb();
+    const snap = await getDoc(doc(store, 'modaImages', id));
+    if (!snap.exists()) return '';
+    const dataUrl = String(snap.data()?.dataUrl || '');
+    if (!/^data:image\/(jpeg|jpg|png|webp);base64,/.test(dataUrl)) return '';
+    imageCache.set(id, dataUrl);
+    return dataUrl;
+  } catch (err) {
+    console.warn('Moda image load skipped:', err instanceof Error ? err.message : String(err));
+    return '';
+  }
+}
+
+async function loadCatalog() {
+  try {
+    const raw = sessionStorage.getItem(CATALOG_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.rows) && Date.now() - Number(parsed.ts || 0) < CATALOG_CACHE_TTL_MS) {
+        return parsed.rows;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    const store = await ensureDb();
+    const q = query(
+      collection(store, 'modaProducts'),
+      where('active', '==', true),
+      limit(120)
+    );
+    const snap = await getDocs(q);
+    const rows = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || String(a.id).localeCompare(String(b.id)));
+    try {
+      sessionStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ ts: Date.now(), rows }));
+    } catch {
+      // ignore quota errors
+    }
+    return rows;
+  } catch (err) {
+    console.warn('Moda catalog fallback to defaults:', err instanceof Error ? err.message : String(err));
+    return null;
+  }
 }
 
 window.gravedadModa = {
   track,
   submitOrder,
+  loadCatalog,
+  loadImage,
 };
+
+// Hydrate catalog overrides from Firestore once ready
+loadCatalog().then((rows) => {
+  if (Array.isArray(rows) && typeof window.onGravedadCatalogUpdate === 'function') {
+    window.onGravedadCatalogUpdate(rows);
+  }
+});
 
 // Track storefront page view once per session
 try {

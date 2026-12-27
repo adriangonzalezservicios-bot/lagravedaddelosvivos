@@ -99,16 +99,16 @@ service cloud.firestore {
         && data.comicTitle is string && data.comicTitle.size() <= 120
         && data.comicSubtitle is string && data.comicSubtitle.size() <= 160
         && data.comicDriveId is string && data.comicDriveId.size() <= 80 && data.comicDriveId.matches('^[a-zA-Z0-9_\\-]*$')
-        && data.comicFolderUrl is string && data.comicFolderUrl.size() <= 240
+        && data.comicFolderUrl is string && data.comicFolderUrl.size() <= 240 && (data.comicFolderUrl == '' || data.comicFolderUrl.matches('^https://\\S+$'))
         && data.bookTitle is string && data.bookTitle.size() <= 120
         && data.bookSubtitle is string && data.bookSubtitle.size() <= 160
         && data.footerNote is string && data.footerNote.size() <= 240
         && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9]*$')))
         && (!('whatsappMessage' in data) || (data.whatsappMessage is string && data.whatsappMessage.size() <= 240))
         && data.videos is list && data.videos.size() <= 20
-        && (data.videos.size() == 0 || data.videos[0] is map)
+        && (data.videos.size() == 0 || (data.videos[0] is map && data.videos[0].size() <= 6))
         && data.tracks is list && data.tracks.size() <= 30
-        && (data.tracks.size() == 0 || data.tracks[0] is map)
+        && (data.tracks.size() == 0 || (data.tracks[0] is map && data.tracks[0].size() <= 6))
         && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid
         && data.updatedAt is timestamp && data.updatedAt == request.time;
     }
@@ -196,40 +196,106 @@ service cloud.firestore {
         && data.customerCity is string && data.customerCity.size() <= 160
         && data.notes is string && data.notes.size() <= 1000
         && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
-        && data.items[0] is map
+        && data.items[0] is map && data.items[0].size() <= 12
         && data.subtotal is int && data.subtotal >= 0 && data.subtotal <= 100000000
-        && data.discount is int && data.discount >= 0 && data.discount <= 100000000
-        && data.total is int && data.total >= 0 && data.total <= 100000000
+        && data.discount is int && data.discount >= 0 && data.discount <= data.subtotal
+        && data.total is int && data.total >= 0 && data.total <= 100000000 && data.total == data.subtotal - data.discount
         && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 200
         && data.status is string && data.status in ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
         && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.createdAt is timestamp;
     }
 
+    function isValidModaProduct(data) {
+      return data.keys().hasAll([
+          'sku',
+          'item',
+          'category',
+          'name',
+          'color',
+          'price',
+          'sizes',
+          'photo',
+          'lookCode',
+          'story',
+          'active',
+          'sortOrder',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sku',
+          'item',
+          'category',
+          'name',
+          'color',
+          'price',
+          'sizes',
+          'photo',
+          'lookCode',
+          'story',
+          'active',
+          'sortOrder',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.sku is string && data.sku.size() >= 3 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9\\-]+$')
+        && data.item is string && data.item.size() >= 1 && data.item.size() <= 80
+        && data.category is string && data.category in ['REM', 'MUS', 'CAM', 'GOR', 'TOT', 'OTR']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 60
+        && data.price is int && data.price >= 0 && data.price <= 100000000
+        && data.sizes is map && data.sizes.size() >= 1 && data.sizes.size() <= 10
+        && data.photo is string && data.photo.size() <= 500 && (data.photo == '' || data.photo.matches('^(/assets/|/moda/|https://|fs:[a-zA-Z0-9_\\-]+).*$'))
+        && data.lookCode is string && data.lookCode.size() <= 8 && data.lookCode.matches('^[A-Z0-9]*$')
+        && data.story is string && data.story.size() <= 600
+        && data.active is bool
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidModaImage(data) {
+      return data.keys().hasAll(['dataUrl', 'contentType', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['dataUrl', 'contentType', 'updatedBy', 'updatedAt'])
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 20
+        && data.dataUrl.size() <= 380000
+        && data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.contentType is string
+        && data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
     match /admins/{adminUid} {
-      allow get: if isValidId(adminUid) && (isSignedIn() && (request.auth.uid == adminUid || isAdmin()));
+      allow get: if isVerified() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
       allow list: if isAdmin() && resource.data.uid is string;
-      allow create: if isValidId(adminUid)
+      allow create: if isVerified()
+        && isValidId(adminUid)
         && isValidAdminDoc(incoming())
         && incoming().uid == adminUid
         && incoming().createdAt == request.time
         && isAdmin();
-      allow update: if isValidAdminDoc(incoming())
+      allow update: if isVerified()
+        && isValidAdminDoc(incoming())
         && isValidId(adminUid)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['email'])
         && isAdmin();
-      allow delete: if isValidId(adminUid) && isAdmin();
+      allow delete: if isVerified() && isValidId(adminUid) && isAdmin();
     }
 
     match /siteConfig/{configId} {
-      allow get: if isValidId(configId);
+      allow get: if isValidId(configId) && (configId == 'main' || isAdmin());
       allow list: if isAdmin() && resource.data.updatedBy is string;
-      allow create: if isValidId(configId)
+      allow create: if isVerified()
+        && isValidId(configId)
         && isValidSiteConfig(incoming())
         && isAdmin();
-      allow update: if isValidSiteConfig(incoming())
+      allow update: if isVerified()
+        && isValidSiteConfig(incoming())
         && isValidId(configId)
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'heroEyebrow',
@@ -253,26 +319,27 @@ service cloud.firestore {
           'updatedAt'
         ])
         && isAdmin();
-      allow delete: if isValidId(configId) && isAdmin();
+      allow delete: if isVerified() && isValidId(configId) && isAdmin();
     }
 
     match /analyticsEvents/{eventId} {
-      allow get: if isValidId(eventId) && isAdmin();
+      allow get: if isVerified() && isValidId(eventId) && isAdmin();
       allow list: if isAdmin() && resource.data.day is string;
       allow create: if isValidId(eventId)
         && isValidAnalyticsEvent(incoming());
       allow update: if false;
-      allow delete: if isValidId(eventId) && isAdmin();
+      allow delete: if isVerified() && isValidId(eventId) && isAdmin();
     }
 
     match /contactMessages/{messageId} {
-      allow get: if isValidId(messageId) && isAdmin();
+      allow get: if isVerified() && isValidId(messageId) && isAdmin();
       allow list: if isAdmin() && resource.data.day is string;
       allow create: if isValidId(messageId)
         && isValidContactMessage(incoming())
         && incoming().status == 'unread'
         && incoming().createdAt == request.time;
-      allow update: if isValidContactMessage(incoming())
+      allow update: if isVerified()
+        && isValidContactMessage(incoming())
         && isValidId(messageId)
         && incoming().name == existing().name
         && incoming().email == existing().email
@@ -282,17 +349,18 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
         && isAdmin();
-      allow delete: if isValidId(messageId) && isAdmin();
+      allow delete: if isVerified() && isValidId(messageId) && isAdmin();
     }
 
     match /modaOrders/{orderId} {
-      allow get: if isValidId(orderId) && isAdmin();
+      allow get: if isVerified() && isValidId(orderId) && isAdmin();
       allow list: if isAdmin() && resource.data.day is string;
       allow create: if isValidId(orderId)
         && isValidModaOrder(incoming())
         && incoming().status == 'pending'
         && incoming().createdAt == request.time;
-      allow update: if isValidModaOrder(incoming())
+      allow update: if isVerified()
+        && isValidModaOrder(incoming())
         && isValidId(orderId)
         && incoming().orderCode == existing().orderCode
         && incoming().customerName == existing().customerName
@@ -309,7 +377,58 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
         && isAdmin();
-      allow delete: if isValidId(orderId) && isAdmin();
+      allow delete: if isVerified() && isValidId(orderId) && isAdmin();
+    }
+
+    match /modaProducts/{productId} {
+      allow get: if isValidId(productId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isVerified()
+        && isValidId(productId)
+        && isValidModaProduct(incoming())
+        && incoming().sku == productId
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidModaProduct(incoming())
+        && isValidId(productId)
+        && incoming().sku == existing().sku
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'item',
+          'category',
+          'name',
+          'color',
+          'price',
+          'sizes',
+          'photo',
+          'lookCode',
+          'story',
+          'active',
+          'sortOrder',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(productId) && isAdmin();
+    }
+
+    match /modaImages/{imageId} {
+      allow get: if isValidId(imageId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(imageId)
+        && isValidModaImage(incoming())
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidModaImage(incoming())
+        && isValidId(imageId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dataUrl',
+          'contentType',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(imageId) && isAdmin();
     }
   }
 }

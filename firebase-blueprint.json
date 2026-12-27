@@ -41,7 +41,11 @@
           "maxLength": 80,
           "pattern": "^[a-zA-Z0-9_\\-]*$"
         },
-        "comicFolderUrl": { "type": "string", "maxLength": 240 },
+        "comicFolderUrl": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^$|^https://\\S+$"
+        },
         "bookTitle": { "type": "string", "maxLength": 120 },
         "bookSubtitle": { "type": "string", "maxLength": 160 },
         "footerNote": { "type": "string", "maxLength": 240 },
@@ -200,10 +204,10 @@
           "type": "array",
           "description": "Bounded list of purchased garment line items (1 to 30)."
         },
-        "subtotal": { "type": "integer" },
-        "discount": { "type": "integer" },
-        "total": { "type": "integer" },
-        "itemCount": { "type": "integer" },
+        "subtotal": { "type": "integer", "description": "Non-negative integer subtotal in ARS." },
+        "discount": { "type": "integer", "description": "Non-negative integer discount <= subtotal." },
+        "total": { "type": "integer", "description": "Exact integer equal to subtotal - discount." },
+        "itemCount": { "type": "integer", "description": "Total units across line items (1..200)." },
         "status": {
           "type": "string",
           "enum": ["pending", "confirmed", "shipped", "delivered", "cancelled"]
@@ -235,6 +239,87 @@
         "day",
         "createdAt"
       ]
+    },
+    "ModaProduct": {
+      "title": "ModaProduct",
+      "description": "Moda storefront catalog item managed by verified admins and readable by public shoppers.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "item": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": {
+          "type": "string",
+          "enum": ["REM", "MUS", "CAM", "GOR", "TOT", "OTR"]
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "color": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "price": { "type": "integer" },
+        "sizes": {
+          "type": "object",
+          "description": "Bounded map of size code to available stock count (1 to 10 sizes)."
+        },
+        "photo": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^$|^(/assets/|/moda/|https://|fs:[a-zA-Z0-9_\\-]+)"
+        },
+        "lookCode": { "type": "string", "maxLength": 8, "pattern": "^[A-Z0-9]*$" },
+        "story": { "type": "string", "maxLength": 600 },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sku",
+        "item",
+        "category",
+        "name",
+        "color",
+        "price",
+        "sizes",
+        "photo",
+        "lookCode",
+        "story",
+        "active",
+        "sortOrder",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ModaImage": {
+      "title": "ModaImage",
+      "description": "Compressed product photo uploaded by a verified admin and fetched lazily by product ID (get only, no listing).",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 380000
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"]
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dataUrl", "contentType", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -257,6 +342,14 @@
     "/modaOrders/{orderId}": {
       "schema": { "$ref": "#/entities/ModaOrder" },
       "description": "Public write-only Moda orders with customer contact details; read, list, status update, and delete restricted strictly to verified admins."
+    },
+    "/modaProducts/{productId}": {
+      "schema": { "$ref": "#/entities/ModaProduct" },
+      "description": "Publicly readable only when active == true; inactive drafts and all create/update/delete operations restricted strictly to verified admins."
+    },
+    "/modaImages/{imageId}": {
+      "schema": { "$ref": "#/entities/ModaImage" },
+      "description": "Public get-only (no list) compressed product images uploaded strictly by verified admins."
     }
   }
 }

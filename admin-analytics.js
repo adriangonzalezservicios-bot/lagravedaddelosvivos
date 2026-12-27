@@ -20,11 +20,15 @@ import {
   updateDoc,
   deleteDoc,
   addDoc,
+  writeBatch,
   collection,
   query,
   where,
   orderBy,
   limit,
+  startAfter,
+  documentId,
+  getCountFromServer,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
@@ -126,14 +130,70 @@ let draftConfig = cloneConfig(DEFAULT_CONFIG);
 let analyticsRows = [];
 let analyticsLoaded = false;
 let analyticsLoading = false;
+let analyticsDays = 30;
+let analyticsCursor = null;
+let analyticsHasMore = false;
 let messagesRows = [];
 let messagesLoaded = false;
 let messagesLoading = false;
+let messagesCursor = null;
+let messagesHasMore = false;
+let unreadMsgCount = 0;
 let messageFilter = 'all';
 let confirmDeleteMsgId = null;
+const PRODUCT_CATEGORIES = Object.freeze({
+  REM: 'Remeras',
+  MUS: 'Musculosas',
+  CAM: 'Camisas',
+  GOR: 'Gorras',
+  TOT: 'Totes',
+  OTR: 'Otros',
+});
+
+const LOOK_CODES = ['', 'MO', 'CA', 'TC', 'LA', 'ET', 'EE', 'LI'];
+const STANDARD_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'TU'];
+const DEFAULT_MODA_PRODUCTS = Object.freeze({
+  'GRV-FA1-REM-OVS-NEG-CG': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'Charly García · Ciudad de teclas', sizes: { S: 5, M: 5, L: 5, XL: 5 }, price: 38000, lookCode: '', sortOrder: 10, photo: '/moda/artistas/charly.webp', story: 'Frecuencia Argentina · Homenaje al rock nacional.' },
+  'GRV-FA1-REM-OVS-NEG-LS': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'Luis Alberto Spinetta · Jardín eléctrico', sizes: { S: 5, M: 5, L: 5, XL: 5 }, price: 38000, lookCode: '', sortOrder: 20, photo: '/moda/artistas/spinetta.webp', story: 'Frecuencia Argentina · Homenaje al rock nacional.' },
+  'GRV-FA1-REM-OVS-NEG-IS': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'Indio Solari · La multitud', sizes: { S: 5, M: 5, L: 5, XL: 5 }, price: 38000, lookCode: '', sortOrder: 30, photo: '/moda/artistas/indio.webp', story: 'Frecuencia Argentina · Homenaje al rock nacional.' },
+  'GRV-FA1-REM-OVS-NEG-LP': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'Luca Prodan · Esquina del Abasto', sizes: { S: 5, M: 5, L: 5, XL: 5 }, price: 38000, lookCode: '', sortOrder: 40, photo: '/moda/artistas/luca.webp', story: 'Frecuencia Argentina · Homenaje al rock nacional.' },
+  'GRV-FA1-REM-OVS-NEG-PP': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'Pappo · Motor de blues', sizes: { S: 5, M: 5, L: 5, XL: 5 }, price: 38000, lookCode: '', sortOrder: 50, photo: '/moda/artistas/pappo.webp', story: 'Frecuencia Argentina · Homenaje al rock nacional.' },
+  'GRV-D01-REM-OVS-NEG-MO': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'Manual de la Oscuridad', sizes: { S: 1, M: 2, L: 2, XL: 1 }, price: 38000, lookCode: 'MO', sortOrder: 60, photo: '/assets/aistudio/Camiseta_negra_con_estampado_de_f_brica-2_517ff357.png', story: '' },
+  'GRV-D01-REM-OVS-NEG-ET': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'El Testigo', sizes: { S: 1, M: 2, L: 2, XL: 1 }, price: 38000, lookCode: 'ET', sortOrder: 70, photo: '/assets/aistudio/Camiseta_negra_oversize_con_luna_roja-4_37f78dc2.png', story: '' },
+  'GRV-D01-REM-OVS-NEG-CA': { item: 'Remera Oversize', category: 'REM', color: 'Negro', name: 'Callejón', sizes: { M: 2, L: 2, XL: 2 }, price: 38000, lookCode: 'CA', sortOrder: 80, photo: '/assets/aistudio/Camiseta_negra__callej_n_porte_o_y_pa_uelo_rojo-5_bb01e7b0.png', story: '' },
+  'GRV-D01-REM-OVS-GPL-TC': { item: 'Remera Oversize', category: 'REM', color: 'Gris plomo', name: 'Títere del Cable', sizes: { S: 1, M: 2, L: 2, XL: 1 }, price: 38000, lookCode: 'TC', sortOrder: 90, photo: '/assets/aistudio/Camiseta_gris_oversize_con_marioneta_de_madera-1_a35fd55b.png', story: '' },
+  'GRV-D01-REM-OVS-GPL-LA': { item: 'Remera Oversize', category: 'REM', color: 'Gris plomo', name: 'Laberinto', sizes: { M: 2, L: 2, XL: 2 }, price: 38000, lookCode: 'LA', sortOrder: 100, photo: '/assets/aistudio/Camiseta_oversize_gris__laberinto_rojo-3_c7d72911.png', story: '' },
+  'GRV-D01-MUS-BOX-NEG-EE': { item: 'Musculosa Boxy', category: 'MUS', color: 'Negro', name: 'El Ente', sizes: { S: 1, M: 2, L: 1, XL: 1 }, price: 30000, lookCode: 'EE', sortOrder: 110, photo: '', story: '' },
+  'GRV-D01-MUS-BOX-NEG-MO': { item: 'Musculosa Boxy', category: 'MUS', color: 'Negro', name: 'Manual de la Oscuridad', sizes: { M: 2, L: 2, XL: 1 }, price: 30000, lookCode: 'MO', sortOrder: 120, photo: '', story: '' },
+  'GRV-D01-CAM-MC-NEG-LI': { item: 'Camisa Manga Corta', category: 'CAM', color: 'Negro', name: 'Lisa / Solo etiqueta', sizes: { M: 2, L: 2, XL: 2 }, price: 44000, lookCode: 'LI', sortOrder: 130, photo: '', story: '' },
+  'GRV-D01-GOR-DAD-NEG-MO': { item: 'Gorra Dad Hat/Trucker', category: 'GOR', color: 'Negro', name: 'Manual de la Oscuridad', sizes: { TU: 5 }, price: 20000, lookCode: 'MO', sortOrder: 140, photo: '', story: '' },
+  'GRV-D01-GOR-DAD-NEG-ET': { item: 'Gorra Dad Hat/Trucker', category: 'GOR', color: 'Negro', name: 'El Testigo', sizes: { TU: 5 }, price: 20000, lookCode: 'ET', sortOrder: 150, photo: '', story: '' },
+  'GRV-D01-TOT-LNZ-CRU-CA': { item: 'Tote Bag Lienzo Pesado', category: 'TOT', color: 'Crudo', name: 'Callejón', sizes: { TU: 5 }, price: 16000, lookCode: 'CA', sortOrder: 160, photo: '', story: '' },
+  'GRV-D01-TOT-LNZ-CRU-LA': { item: 'Tote Bag Lienzo Pesado', category: 'TOT', color: 'Crudo', name: 'Laberinto', sizes: { TU: 5 }, price: 16000, lookCode: 'LA', sortOrder: 170, photo: '', story: '' },
+});
+
+const EMPTY_IMG_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+
 let modaOrdersRows = [];
 let modaOrdersLoaded = false;
 let modaOrdersLoading = false;
+let modaOrdersCursor = null;
+let modaOrdersHasMore = false;
+let pendingOrderCount = 0;
+let modaProductsRows = [];
+let modaProductsLoaded = false;
+let modaProductsLoading = false;
+let modaProductsCursor = null;
+let modaProductsHasMore = false;
+let badgesLoaded = false;
+let modaProdFilter = 'all';
+let modaProdSearch = '';
+let editingProduct = null;
+let customSizeDraft = '';
+let pendingImageUpload = null;
+let modaImageCache = new Map();
+let savingProduct = false;
+let confirmDeleteProductSku = null;
 let modaSubTab = 'overview';
 let modaOrderFilter = 'all';
 let confirmDeleteOrderId = null;
@@ -274,6 +334,15 @@ function getSessionId() {
 
 function todayKey() {
   const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function daysAgoKey(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - Math.max(0, Number(days) || 0));
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -452,8 +521,24 @@ function attachAnalyticsListeners() {
         contactForm.reset();
         showStatus('Mensaje enviado. Lo recibimos en la casilla de La Gravedad de los Vivos.', 'success');
         recordEvent('contact_prepare', 'contacto', subject.slice(0, 80) || 'Mensaje enviado');
-        if (isVerifiedAdmin && messagesLoaded) {
-          loadMessages();
+        if (isVerifiedAdmin) {
+          unreadMsgCount += 1;
+          if (messagesLoaded && (messageFilter === 'all' || messageFilter === 'unread')) {
+            messagesRows = [
+              {
+                id: `local_${Date.now()}`,
+                name,
+                email,
+                subject,
+                message,
+                status: 'unread',
+                day: todayKey(),
+                createdAt: null,
+              },
+              ...messagesRows,
+            ];
+            render();
+          }
         }
       } catch (err) {
         console.error('Contact message submit failed:', err instanceof Error ? err.message : String(err));
@@ -702,11 +787,7 @@ async function startEmailSignIn(e) {
       currentUser = cred.user;
       isVerifiedAdmin = await checkAdminStatus(cred.user);
       if (isVerifiedAdmin && adminOpen) {
-        if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
-          await loadAnalytics();
-        }
-        if (!messagesLoaded && !messagesLoading) loadMessages();
-        if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+        await ensureTabDataLoaded(activeTab);
       }
     }
   } catch (err) {
@@ -775,9 +856,7 @@ async function refreshCurrentUserVerification() {
     currentUser = auth.currentUser;
     isVerifiedAdmin = await checkAdminStatus(currentUser);
     if (isVerifiedAdmin && adminOpen) {
-      if (!analyticsLoaded && !analyticsLoading) loadAnalytics();
-      if (!messagesLoaded && !messagesLoading) loadMessages();
-      if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+      await ensureTabDataLoaded(activeTab);
     } else {
       notice = { type: 'error', text: 'Todavía figura como correo sin verificar. Confirmá el enlace que te llegó por mail y volvé a probar.' };
     }
@@ -810,11 +889,7 @@ function startAdminSignIn() {
         currentUser = cred.user;
         isVerifiedAdmin = await checkAdminStatus(cred.user);
         if (isVerifiedAdmin && adminOpen) {
-          if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
-            await loadAnalytics();
-          }
-          if (!messagesLoaded && !messagesLoading) loadMessages();
-          if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+          await ensureTabDataLoaded(activeTab);
         }
       }
     })
@@ -839,26 +914,69 @@ async function checkAdminStatus(user) {
   }
 }
 
-async function loadAnalytics() {
+const ANALYTICS_PAGE_SIZE = 50;
+const MESSAGES_PAGE_SIZE = 25;
+const ORDERS_PAGE_SIZE = 25;
+const PRODUCTS_PAGE_SIZE = 50;
+
+async function loadAdminBadges() {
+  if (!isVerifiedAdmin || !db || badgesLoaded) return;
+  badgesLoaded = true;
+  try {
+    const [msgSnap, ordSnap] = await Promise.all([
+      getCountFromServer(query(collection(db, 'contactMessages'), where('status', '==', 'unread'))),
+      getCountFromServer(query(collection(db, 'modaOrders'), where('status', '==', 'pending'))),
+    ]);
+    unreadMsgCount = Number(msgSnap.data().count) || 0;
+    pendingOrderCount = Number(ordSnap.data().count) || 0;
+    render();
+  } catch {
+    // Non-blocking badge counts; fall back to loaded rows if index unavailable.
+    badgesLoaded = false;
+  }
+}
+
+async function ensureTabDataLoaded(tab) {
   if (!isVerifiedAdmin || !db) return;
+  loadAdminBadges();
+  if (tab === 'analytics') {
+    if (!analyticsLoaded && !analyticsLoading) await loadAnalytics();
+  } else if (tab === 'messages') {
+    if (!messagesLoaded && !messagesLoading) await loadMessages();
+  } else if (tab === 'moda') {
+    if (modaSubTab === 'products') {
+      if (!modaProductsLoaded && !modaProductsLoading) await loadModaProducts();
+    } else if (modaSubTab === 'orders' || modaSubTab === 'customers') {
+      if (!modaOrdersLoaded && !modaOrdersLoading) await loadModaOrders();
+    } else {
+      const tasks = [];
+      if (!analyticsLoaded && !analyticsLoading) tasks.push(loadAnalytics());
+      if (!modaOrdersLoaded && !modaOrdersLoading) tasks.push(loadModaOrders());
+      await Promise.all(tasks);
+    }
+  }
+}
+
+async function loadAnalytics({ append = false } = {}) {
+  if (!isVerifiedAdmin || !db) return;
+  if (append && (!analyticsCursor || !analyticsHasMore)) return;
   analyticsLoading = true;
   render();
   const path = 'analyticsEvents';
   try {
-    const q = query(
-      collection(db, path),
-      where('day', '>=', '2000-01-01'),
+    const cutoff = daysAgoKey(analyticsDays);
+    const parts = [
+      where('day', '>=', cutoff),
       orderBy('day', 'desc'),
-      limit(500)
-    );
-    const snap = await getDocs(q);
-    analyticsRows = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => {
-        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return tb - ta;
-      });
+      orderBy(documentId(), 'desc'),
+      ...(append && analyticsCursor ? [startAfter(analyticsCursor)] : []),
+      limit(ANALYTICS_PAGE_SIZE),
+    ];
+    const snap = await getDocs(query(collection(db, path), ...parts));
+    const pageRows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    analyticsRows = append ? [...analyticsRows, ...pageRows] : pageRows;
+    analyticsCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    analyticsHasMore = snap.docs.length === ANALYTICS_PAGE_SIZE;
     analyticsLoaded = true;
   } catch (error) {
     try {
@@ -872,26 +990,28 @@ async function loadAnalytics() {
   }
 }
 
-async function loadMessages() {
+async function loadMessages({ append = false } = {}) {
   if (!isVerifiedAdmin || !db) return;
+  if (append && (!messagesCursor || !messagesHasMore)) return;
   messagesLoading = true;
   render();
   const path = 'contactMessages';
   try {
-    const q = query(
-      collection(db, path),
-      where('day', '>=', '2000-01-01'),
+    const parts = [
+      ...(messageFilter !== 'all' ? [where('status', '==', messageFilter)] : [where('day', '>=', '2000-01-01')]),
       orderBy('day', 'desc'),
-      limit(200)
-    );
-    const snap = await getDocs(q);
-    messagesRows = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => {
-        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return tb - ta;
-      });
+      orderBy(documentId(), 'desc'),
+      ...(append && messagesCursor ? [startAfter(messagesCursor)] : []),
+      limit(MESSAGES_PAGE_SIZE),
+    ];
+    const snap = await getDocs(query(collection(db, path), ...parts));
+    const pageRows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    messagesRows = append ? [...messagesRows, ...pageRows] : pageRows;
+    messagesCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    messagesHasMore = snap.docs.length === MESSAGES_PAGE_SIZE;
+    if (messageFilter === 'unread' && !append && !messagesHasMore) {
+      unreadMsgCount = messagesRows.length;
+    }
     messagesLoaded = true;
   } catch (error) {
     try {
@@ -907,8 +1027,13 @@ async function loadMessages() {
 
 async function setMessageStatus(id, status) {
   if (!isVerifiedAdmin || !db || !id) return;
+  const prev = messagesRows.find((m) => m.id === id);
   try {
     await updateDoc(doc(db, 'contactMessages', id), { status });
+    if (prev && prev.status !== status) {
+      if (prev.status === 'unread' && status !== 'unread') unreadMsgCount = Math.max(0, unreadMsgCount - 1);
+      else if (prev.status !== 'unread' && status === 'unread') unreadMsgCount += 1;
+    }
     messagesRows = messagesRows.map((m) => (m.id === id ? { ...m, status } : m));
     render();
   } catch (error) {
@@ -924,8 +1049,10 @@ async function setMessageStatus(id, status) {
 async function deleteMessage(id) {
   if (!isVerifiedAdmin || !db || !id) return;
   confirmDeleteMsgId = null;
+  const prev = messagesRows.find((m) => m.id === id);
   try {
     await deleteDoc(doc(db, 'contactMessages', id));
+    if (prev && prev.status === 'unread') unreadMsgCount = Math.max(0, unreadMsgCount - 1);
     messagesRows = messagesRows.filter((m) => m.id !== id);
     notice = { type: 'success', text: 'Mensaje eliminado.' };
     render();
@@ -951,26 +1078,28 @@ function buildCustomerWaUrl(rawPhone, text) {
   return buildWaUrl(digits, text);
 }
 
-async function loadModaOrders() {
+async function loadModaOrders({ append = false } = {}) {
   if (!isVerifiedAdmin || !db) return;
+  if (append && (!modaOrdersCursor || !modaOrdersHasMore)) return;
   modaOrdersLoading = true;
   render();
   const path = 'modaOrders';
   try {
-    const q = query(
-      collection(db, path),
-      where('day', '>=', '2000-01-01'),
+    const parts = [
+      ...(modaOrderFilter !== 'all' ? [where('status', '==', modaOrderFilter)] : [where('day', '>=', '2000-01-01')]),
       orderBy('day', 'desc'),
-      limit(300)
-    );
-    const snap = await getDocs(q);
-    modaOrdersRows = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => {
-        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return tb - ta;
-      });
+      orderBy(documentId(), 'desc'),
+      ...(append && modaOrdersCursor ? [startAfter(modaOrdersCursor)] : []),
+      limit(ORDERS_PAGE_SIZE),
+    ];
+    const snap = await getDocs(query(collection(db, path), ...parts));
+    const pageRows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    modaOrdersRows = append ? [...modaOrdersRows, ...pageRows] : pageRows;
+    modaOrdersCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    modaOrdersHasMore = snap.docs.length === ORDERS_PAGE_SIZE;
+    if (modaOrderFilter === 'pending' && !append && !modaOrdersHasMore) {
+      pendingOrderCount = modaOrdersRows.length;
+    }
     modaOrdersLoaded = true;
   } catch (error) {
     try {
@@ -984,10 +1113,502 @@ async function loadModaOrders() {
   }
 }
 
+function normalizePhotoInput(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('fs:')) {
+    const id = s.slice(3).trim();
+    return /^[a-zA-Z0-9_-]{1,128}$/.test(id) ? `fs:${id}` : null;
+  }
+  const driveMatch = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
+  if (driveMatch && /drive\.google\.com/i.test(s)) {
+    return `https://lh3.googleusercontent.com/d/${driveMatch[1]}`;
+  }
+  if (/^artistas\/[a-zA-Z0-9._-]+\.(?:png|jpe?g|webp|gif)$/i.test(s)) {
+    return `/moda/${s}`;
+  }
+  if ((s.startsWith('/assets/') || s.startsWith('/moda/') || /^https:\/\/\S+/i.test(s)) && !s.includes('..')) {
+    return s.length <= 500 ? s : null;
+  }
+  return null;
+}
+
+function resolveAdminThumbSrc(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('artistas/')) return `/moda/${s}`;
+  return s;
+}
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      reject(new Error('Elegí un archivo de imagen válido (JPG, PNG o WebP).'));
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      reject(new Error('La imagen es demasiado grande (máximo 12 MB antes de comprimir).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('No se pudo procesar el archivo de imagen.'));
+      img.onload = () => {
+        const tryEncode = (maxDim, quality) => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round((img.width || 1) * scale));
+          const h = Math.max(1, Math.round((img.height || 1) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#c8c4bc';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          return canvas.toDataURL('image/jpeg', quality);
+        };
+        let dataUrl = tryEncode(720, 0.78);
+        if (dataUrl.length > 360000) dataUrl = tryEncode(640, 0.65);
+        if (dataUrl.length > 360000) dataUrl = tryEncode(520, 0.56);
+        if (dataUrl.length > 375000) {
+          reject(new Error('No se pudo comprimir lo suficiente la imagen. Probá con una foto más liviana o pegá una URL.'));
+          return;
+        }
+        resolve({
+          dataUrl,
+          contentType: 'image/jpeg',
+          kb: Math.round((dataUrl.length * 0.75) / 1024),
+        });
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function loadModaImage(imageId) {
+  const id = String(imageId || '').trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return '';
+  if (modaImageCache.has(id)) return modaImageCache.get(id);
+  if (!db) return '';
+  try {
+    const snap = await getDoc(doc(db, 'modaImages', id));
+    if (!snap.exists()) return '';
+    const dataUrl = String(snap.data()?.dataUrl || '');
+    if (!/^data:image\/(jpeg|jpg|png|webp);base64,/.test(dataUrl)) return '';
+    modaImageCache.set(id, dataUrl);
+    return dataUrl;
+  } catch {
+    return '';
+  }
+}
+
+async function loadModaProducts({ append = false } = {}) {
+  if (!isVerifiedAdmin || !db) return;
+  if (append && (!modaProductsCursor || !modaProductsHasMore)) return;
+  modaProductsLoading = true;
+  render();
+  const path = 'modaProducts';
+  try {
+    const parts = [
+      where('active', 'in', [true, false]),
+      orderBy('sortOrder', 'asc'),
+      orderBy(documentId(), 'asc'),
+      ...(append && modaProductsCursor ? [startAfter(modaProductsCursor)] : []),
+      limit(PRODUCTS_PAGE_SIZE),
+    ];
+    const snap = await getDocs(query(collection(db, path), ...parts));
+    const pageRows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    modaProductsRows = append ? [...modaProductsRows, ...pageRows] : pageRows;
+    modaProductsCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    modaProductsHasMore = snap.docs.length === PRODUCTS_PAGE_SIZE;
+    modaProductsLoaded = true;
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.LIST, path);
+    } catch {
+      notice = { type: 'error', text: formatFirestoreReadError(error, 'los productos de Moda') };
+    }
+  } finally {
+    modaProductsLoading = false;
+    render();
+  }
+}
+
+function getMergedAdminProducts() {
+  const overrideMap = new Map();
+  for (const r of modaProductsRows) {
+    const sku = String(r.sku || r.id || '').trim().toUpperCase();
+    if (sku) overrideMap.set(sku, r);
+  }
+  const list = [];
+  for (const [sku, def] of Object.entries(DEFAULT_MODA_PRODUCTS)) {
+    const ov = overrideMap.get(sku);
+    if (ov) {
+      overrideMap.delete(sku);
+      list.push({
+        sku,
+        item: String(ov.item || def.item),
+        category: PRODUCT_CATEGORIES[ov.category] ? ov.category : def.category,
+        name: String(ov.name || def.name),
+        color: String(ov.color || def.color),
+        price: Math.max(0, Math.round(Number(ov.price) || 0)),
+        sizes: ov.sizes && typeof ov.sizes === 'object' ? { ...ov.sizes } : { ...def.sizes },
+        photo: String(ov.photo ?? ''),
+        lookCode: String(ov.lookCode ?? ''),
+        story: String(ov.story ?? ''),
+        active: ov.active !== false,
+        sortOrder: Number.isFinite(Number(ov.sortOrder)) ? Math.round(Number(ov.sortOrder)) : def.sortOrder,
+        isDefault: true,
+        hasOverride: true,
+        isCustom: false,
+      });
+    } else {
+      list.push({
+        sku,
+        item: def.item,
+        category: def.category,
+        name: def.name,
+        color: def.color,
+        price: def.price,
+        sizes: { ...def.sizes },
+        photo: def.photo || '',
+        lookCode: def.lookCode || '',
+        story: def.story || '',
+        active: true,
+        sortOrder: def.sortOrder,
+        isDefault: true,
+        hasOverride: false,
+        isCustom: false,
+      });
+    }
+  }
+  for (const [sku, ov] of overrideMap.entries()) {
+    list.push({
+      sku,
+      item: String(ov.item || 'Prenda'),
+      category: PRODUCT_CATEGORIES[ov.category] ? ov.category : 'OTR',
+      name: String(ov.name || sku),
+      color: String(ov.color || '—'),
+      price: Math.max(0, Math.round(Number(ov.price) || 0)),
+      sizes: ov.sizes && typeof ov.sizes === 'object' ? { ...ov.sizes } : { TU: 1 },
+      photo: String(ov.photo ?? ''),
+      lookCode: String(ov.lookCode ?? ''),
+      story: String(ov.story ?? ''),
+      active: ov.active !== false,
+      sortOrder: Number.isFinite(Number(ov.sortOrder)) ? Math.round(Number(ov.sortOrder)) : 150,
+      isDefault: false,
+      hasOverride: true,
+      isCustom: true,
+    });
+  }
+  return list.sort((a, b) => a.sortOrder - b.sortOrder || a.sku.localeCompare(b.sku));
+}
+
+function startNewProductDraft() {
+  pendingImageUpload = null;
+  customSizeDraft = '';
+  confirmDeleteProductSku = null;
+  const maxOrder = getMergedAdminProducts().reduce((m, p) => Math.max(m, p.sortOrder || 0), 120);
+  editingProduct = {
+    isNew: true,
+    isDefault: false,
+    originalPhoto: '',
+    sku: 'GRV-D01-REM-',
+    item: 'Remera Oversize',
+    category: 'REM',
+    name: '',
+    color: 'Negro',
+    price: 38000,
+    sizes: { S: 1, M: 2, L: 2, XL: 1 },
+    photo: '',
+    lookCode: '',
+    story: '',
+    active: true,
+    sortOrder: Math.min(9990, maxOrder + 10),
+  };
+  render();
+}
+
+function startEditProductDraft(prod) {
+  pendingImageUpload = null;
+  customSizeDraft = '';
+  confirmDeleteProductSku = null;
+  editingProduct = {
+    isNew: false,
+    isDefault: Boolean(prod.isDefault),
+    originalPhoto: String(prod.photo || ''),
+    sku: prod.sku,
+    item: prod.item,
+    category: prod.category,
+    name: prod.name,
+    color: prod.color,
+    price: prod.price,
+    sizes: { ...prod.sizes },
+    photo: prod.photo || '',
+    lookCode: prod.lookCode || '',
+    story: prod.story || '',
+    active: prod.active !== false,
+    sortOrder: prod.sortOrder ?? 100,
+  };
+  render();
+}
+
+async function saveModaProduct(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (!isVerifiedAdmin || !db || !currentUser || !editingProduct || savingProduct) return;
+
+  const sku = String(editingProduct.sku || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{3,40}$/.test(sku)) {
+    notice = { type: 'error', text: 'El SKU debe tener entre 3 y 40 caracteres usando solo letras mayúsculas, números y guiones (ej: GRV-D01-REM-NEG-01).' };
+    render();
+    return;
+  }
+  const existingConflict = editingProduct.isNew && getMergedAdminProducts().some((p) => p.sku === sku);
+  if (existingConflict) {
+    notice = { type: 'error', text: `Ya existe un producto con el SKU ${sku}. Elegí otro código o editalo desde la lista.` };
+    render();
+    return;
+  }
+  const name = String(editingProduct.name || '').trim().slice(0, 120);
+  const item = String(editingProduct.item || '').trim().slice(0, 80);
+  const color = String(editingProduct.color || '').trim().slice(0, 60);
+  const category = PRODUCT_CATEGORIES[editingProduct.category] ? editingProduct.category : 'OTR';
+  const price = Math.round(Number(editingProduct.price));
+  const sortOrder = Math.max(0, Math.min(10000, Math.round(Number(editingProduct.sortOrder) || 100)));
+  const lookCode = LOOK_CODES.includes(String(editingProduct.lookCode || '').toUpperCase())
+    ? String(editingProduct.lookCode || '').toUpperCase()
+    : '';
+  const story = String(editingProduct.story || '').trim().slice(0, 600);
+
+  if (!name || !item || !color) {
+    notice = { type: 'error', text: 'Completá nombre, tipo de prenda y color.' };
+    render();
+    return;
+  }
+  if (!Number.isFinite(price) || price < 0 || price > 100000000) {
+    notice = { type: 'error', text: 'Ingresá un precio válido en pesos argentinos.' };
+    render();
+    return;
+  }
+
+  const sizes = {};
+  for (const [sz, qty] of Object.entries(editingProduct.sizes || {})) {
+    const cleanSz = String(sz || '').trim().toUpperCase().slice(0, 8);
+    const n = Math.round(Number(qty) || 0);
+    if (cleanSz && n > 0) sizes[cleanSz] = Math.min(999, n);
+  }
+  const sizeCount = Object.keys(sizes).length;
+  if (sizeCount < 1 || sizeCount > 10) {
+    notice = { type: 'error', text: 'Agregá entre 1 y 10 talles con stock mayor a 0.' };
+    render();
+    return;
+  }
+
+  let finalPhoto = '';
+  if (!pendingImageUpload) {
+    const normalized = normalizePhotoInput(editingProduct.photo);
+    if (normalized === null) {
+      notice = { type: 'error', text: 'La URL de foto debe empezar con https://, /assets/ o ser un enlace de Google Drive válido (o subí un archivo desde tu dispositivo).' };
+      render();
+      return;
+    }
+    finalPhoto = normalized;
+  }
+
+  savingProduct = true;
+  notice = null;
+  render();
+  let newImgId = '';
+  const oldFsId = String(editingProduct.originalPhoto || '').startsWith('fs:')
+    ? String(editingProduct.originalPhoto).slice(3)
+    : '';
+
+  try {
+    const batch = writeBatch(db);
+    if (pendingImageUpload) {
+      newImgId = `img_${sku.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${Date.now().toString(36)}`.slice(0, 128);
+      batch.set(doc(db, 'modaImages', newImgId), {
+        dataUrl: pendingImageUpload.dataUrl,
+        contentType: pendingImageUpload.contentType,
+        updatedBy: currentUser.uid,
+        updatedAt: serverTimestamp(),
+      });
+      finalPhoto = `fs:${newImgId}`;
+    }
+
+    const payload = {
+      sku,
+      item,
+      category,
+      name,
+      color,
+      price,
+      sizes,
+      photo: finalPhoto,
+      lookCode,
+      story,
+      active: editingProduct.active !== false,
+      sortOrder,
+      updatedBy: currentUser.uid,
+      updatedAt: serverTimestamp(),
+    };
+    batch.set(doc(db, 'modaProducts', sku), payload);
+
+    if (oldFsId && finalPhoto !== `fs:${oldFsId}`) {
+      batch.delete(doc(db, 'modaImages', oldFsId));
+    }
+
+    await batch.commit();
+
+    if (newImgId && pendingImageUpload) {
+      modaImageCache.set(newImgId, pendingImageUpload.dataUrl);
+    }
+    if (oldFsId && finalPhoto !== `fs:${oldFsId}`) {
+      modaImageCache.delete(oldFsId);
+    }
+
+    const localEntry = { id: sku, ...payload, updatedAt: null };
+    const idx = modaProductsRows.findIndex((r) => String(r.sku || r.id).toUpperCase() === sku);
+    if (idx >= 0) modaProductsRows[idx] = localEntry;
+    else modaProductsRows = [...modaProductsRows, localEntry];
+    try { sessionStorage.removeItem('gravedad-catalog-cache-v1'); } catch {}
+
+    const wasNew = editingProduct.isNew;
+    editingProduct = null;
+    pendingImageUpload = null;
+    customSizeDraft = '';
+    notice = {
+      type: 'success',
+      text: wasNew
+        ? `Producto «${name}» agregado a la tienda de Moda.`
+        : `Producto «${name}» actualizado en la tienda de Moda.`,
+    };
+  } catch (error) {
+    console.error('Save product failed:', error?.code || '', error?.message || error);
+    notice = {
+      type: 'error',
+      text: error?.code === 'permission-denied'
+        ? 'No tenés permisos para guardar productos. Verificá que tu correo esté verificado y autorizado.'
+        : 'No se pudo guardar el producto. Revisá los datos y tu conexión.',
+    };
+  } finally {
+    savingProduct = false;
+    render();
+  }
+}
+
+async function toggleModaProductActive(prod) {
+  if (!isVerifiedAdmin || !db || !currentUser || !prod) return;
+  const nextActive = !prod.active;
+  try {
+    if (prod.hasOverride) {
+      await updateDoc(doc(db, 'modaProducts', prod.sku), {
+        active: nextActive,
+        updatedBy: currentUser.uid,
+        updatedAt: serverTimestamp(),
+      });
+      modaProductsRows = modaProductsRows.map((r) =>
+        String(r.sku || r.id).toUpperCase() === prod.sku ? { ...r, active: nextActive } : r
+      );
+    } else {
+      const cleanSizes = {};
+      for (const [sz, qty] of Object.entries(prod.sizes || {})) {
+        const n = Math.round(Number(qty) || 0);
+        if (sz && n > 0) cleanSizes[String(sz).slice(0, 8)] = Math.min(999, n);
+      }
+      if (!Object.keys(cleanSizes).length) cleanSizes.TU = 1;
+      const payload = {
+        sku: prod.sku,
+        item: String(prod.item || 'Prenda').slice(0, 80),
+        category: PRODUCT_CATEGORIES[prod.category] ? prod.category : 'OTR',
+        name: String(prod.name || prod.sku).slice(0, 120),
+        color: String(prod.color || '—').slice(0, 60),
+        price: Math.max(0, Math.round(Number(prod.price) || 0)),
+        sizes: cleanSizes,
+        photo: String(prod.photo || '').slice(0, 500),
+        lookCode: LOOK_CODES.includes(String(prod.lookCode || '')) ? String(prod.lookCode || '') : '',
+        story: String(prod.story || '').slice(0, 600),
+        active: nextActive,
+        sortOrder: Math.max(0, Math.min(10000, Math.round(Number(prod.sortOrder) || 100))),
+        updatedBy: currentUser.uid,
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(doc(db, 'modaProducts', prod.sku), payload);
+      modaProductsRows = [...modaProductsRows, { id: prod.sku, ...payload, updatedAt: null }];
+    }
+    try { sessionStorage.removeItem('gravedad-catalog-cache-v1'); } catch {}
+    notice = {
+      type: 'success',
+      text: nextActive
+        ? `«${prod.name}» ahora está visible en la tienda.`
+        : `«${prod.name}» quedó oculto en la tienda.`,
+    };
+    render();
+  } catch (error) {
+    console.error('Toggle product failed:', error?.code || '', error?.message || error);
+    notice = { type: 'error', text: 'No se pudo cambiar la visibilidad del producto.' };
+    render();
+  }
+}
+
+async function deleteOrRestoreModaProduct(prod) {
+  if (!isVerifiedAdmin || !db || !prod) return;
+  confirmDeleteProductSku = null;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'modaProducts', prod.sku));
+    const imgId = !prod.isDefault && String(prod.photo || '').startsWith('fs:')
+      ? String(prod.photo).slice(3)
+      : '';
+    if (imgId) {
+      batch.delete(doc(db, 'modaImages', imgId));
+    }
+    await batch.commit();
+    if (imgId) modaImageCache.delete(imgId);
+    modaProductsRows = modaProductsRows.filter((r) => String(r.sku || r.id).toUpperCase() !== prod.sku);
+    try { sessionStorage.removeItem('gravedad-catalog-cache-v1'); } catch {}
+    notice = {
+      type: 'success',
+      text: prod.isDefault
+        ? `Se restauró la versión original de «${prod.name}».`
+        : `Producto «${prod.name}» eliminado.`,
+    };
+    render();
+  } catch (error) {
+    console.error('Delete product failed:', error?.code || '', error?.message || error);
+    notice = { type: 'error', text: prod.isDefault ? 'No se pudo restaurar el producto.' : 'No se pudo eliminar el producto.' };
+    render();
+  }
+}
+
+function hydrateAdminProductThumbs(scope) {
+  if (!scope) return;
+  for (const img of scope.querySelectorAll('img[data-fs-img]')) {
+    const id = img.getAttribute('data-fs-img');
+    if (!id || img.dataset.loading) continue;
+    img.dataset.loading = '1';
+    loadModaImage(id).then((url) => {
+      if (url) {
+        img.src = url;
+        img.removeAttribute('data-fs-img');
+      }
+    });
+  }
+}
+
 async function setModaOrderStatus(id, status) {
   if (!isVerifiedAdmin || !db || !id) return;
+  const prev = modaOrdersRows.find((o) => o.id === id);
+  const prevStatus = prev?.status || 'pending';
   try {
     await updateDoc(doc(db, 'modaOrders', id), { status });
+    if (prev && prevStatus !== status) {
+      if (prevStatus === 'pending' && status !== 'pending') pendingOrderCount = Math.max(0, pendingOrderCount - 1);
+      else if (prevStatus !== 'pending' && status === 'pending') pendingOrderCount += 1;
+    }
     modaOrdersRows = modaOrdersRows.map((o) => (o.id === id ? { ...o, status } : o));
     notice = { type: 'success', text: 'Estado del pedido actualizado.' };
     render();
@@ -1004,8 +1625,10 @@ async function setModaOrderStatus(id, status) {
 async function deleteModaOrder(id) {
   if (!isVerifiedAdmin || !db || !id) return;
   confirmDeleteOrderId = null;
+  const prev = modaOrdersRows.find((o) => o.id === id);
   try {
     await deleteDoc(doc(db, 'modaOrders', id));
+    if (prev && (prev.status || 'pending') === 'pending') pendingOrderCount = Math.max(0, pendingOrderCount - 1);
     modaOrdersRows = modaOrdersRows.filter((o) => o.id !== id);
     notice = { type: 'success', text: 'Pedido eliminado.' };
     render();
@@ -1486,11 +2109,23 @@ function renderAnalyticsTab() {
   ]);
 
   const toolbar = el('div', { className: 'admin-toolbar' }, [
+    el('div', { className: 'admin-filter-bar' }, [7, 30, 90].map((d) =>
+      el('button', {
+        type: 'button',
+        className: analyticsDays === d ? 'admin-filter-btn active' : 'admin-filter-btn',
+        textContent: `Últimos ${d} días`,
+        onclick: () => {
+          analyticsDays = d;
+          analyticsCursor = null;
+          loadAnalytics({ append: false });
+        },
+      })
+    )),
     el('button', {
       type: 'button',
       className: 'admin-btn-secondary',
       textContent: 'Actualizar datos',
-      onclick: () => loadAnalytics(),
+      onclick: () => loadAnalytics({ append: false }),
     }),
     el('button', {
       type: 'button',
@@ -1501,12 +2136,25 @@ function renderAnalyticsTab() {
     }),
   ]);
 
+  const loadMoreBtn = analyticsHasMore
+    ? el('div', { className: 'admin-toolbar' }, [
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-secondary',
+          disabled: analyticsLoading,
+          textContent: analyticsLoading ? 'Cargando…' : `Cargar más eventos (${analyticsRows.length} cargados)`,
+          onclick: () => loadAnalytics({ append: true }),
+        }),
+      ])
+    : null;
+
   return el('div', { className: 'admin-stack' }, [
     toolbar,
     kpiGrid,
     chartCard,
     el('div', { className: 'admin-two-col' }, [tracksCard, sectionCard]),
     recentCard,
+    loadMoreBtn,
   ]);
 }
 
@@ -1699,10 +2347,10 @@ function renderMessagesTab() {
     messageFilter === 'all' ? messagesRows : messagesRows.filter((m) => m.status === messageFilter);
 
   const filterDefs = [
-    ['all', `Todos (${messagesRows.length})`],
-    ['unread', `Sin leer (${unreadCount})`],
-    ['read', `Leídos (${messagesRows.filter((m) => m.status === 'read').length})`],
-    ['archived', `Archivados (${messagesRows.filter((m) => m.status === 'archived').length})`],
+    ['all', 'Todos'],
+    ['unread', unreadMsgCount > 0 ? `Sin leer (${unreadMsgCount})` : 'Sin leer'],
+    ['read', 'Leídos'],
+    ['archived', 'Archivados'],
   ];
 
   const toolbar = el('div', { className: 'admin-toolbar' }, [
@@ -1716,7 +2364,8 @@ function renderMessagesTab() {
           textContent: label,
           onclick: () => {
             messageFilter = key;
-            render();
+            messagesCursor = null;
+            loadMessages({ append: false });
           },
         })
       )
@@ -1725,7 +2374,11 @@ function renderMessagesTab() {
       type: 'button',
       className: 'admin-btn-secondary',
       textContent: 'Actualizar',
-      onclick: () => loadMessages(),
+      onclick: () => {
+        badgesLoaded = false;
+        loadAdminBadges();
+        loadMessages({ append: false });
+      },
     }),
   ]);
 
@@ -1839,7 +2492,19 @@ function renderMessagesTab() {
     })
   );
 
-  return el('div', { className: 'admin-stack' }, [toolbar, list]);
+  const loadMoreMsgs = messagesHasMore
+    ? el('div', { className: 'admin-toolbar' }, [
+        el('button', {
+          type: 'button',
+          className: 'admin-btn-secondary',
+          disabled: messagesLoading,
+          textContent: messagesLoading ? 'Cargando…' : `Cargar más mensajes (${messagesRows.length} cargados)`,
+          onclick: () => loadMessages({ append: true }),
+        }),
+      ])
+    : null;
+
+  return el('div', { className: 'admin-stack' }, [toolbar, list, loadMoreMsgs]);
 }
 
 function renderModaTab() {
@@ -1848,6 +2513,9 @@ function renderModaTab() {
   }
 
   const ms = computeModaStats();
+
+  const mergedProducts = getMergedAdminProducts();
+  const activeProductsCount = mergedProducts.filter((p) => p.active).length;
 
   const subTabsBar = el('div', { className: 'admin-toolbar' }, [
     el('div', { className: 'admin-subtabs', role: 'tablist' }, [
@@ -1865,11 +2533,24 @@ function renderModaTab() {
       el('button', {
         type: 'button',
         role: 'tab',
+        'aria-selected': String(modaSubTab === 'products'),
+        className: modaSubTab === 'products' ? 'admin-subtab active' : 'admin-subtab',
+        textContent: `Productos (${activeProductsCount})`,
+        onclick: () => {
+          modaSubTab = 'products';
+          if (!modaProductsLoaded && !modaProductsLoading) loadModaProducts();
+          render();
+        },
+      }),
+      el('button', {
+        type: 'button',
+        role: 'tab',
         'aria-selected': String(modaSubTab === 'orders'),
         className: modaSubTab === 'orders' ? 'admin-subtab active' : 'admin-subtab',
-        textContent: `Pedidos (${modaOrdersRows.length})`,
+        textContent: pendingOrderCount > 0 ? `Pedidos (${pendingOrderCount} pend.)` : `Pedidos (${modaOrdersRows.length})`,
         onclick: () => {
           modaSubTab = 'orders';
+          if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
           render();
         },
       }),
@@ -1881,6 +2562,7 @@ function renderModaTab() {
         textContent: `Clientes (${ms.customers.length})`,
         onclick: () => {
           modaSubTab = 'customers';
+          if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
           render();
         },
       }),
@@ -1889,11 +2571,17 @@ function renderModaTab() {
       el('button', {
         type: 'button',
         className: 'admin-btn-secondary',
-        textContent: modaOrdersLoading ? 'Actualizando…' : 'Actualizar',
-        disabled: modaOrdersLoading,
+        textContent: modaOrdersLoading || modaProductsLoading ? 'Actualizando…' : 'Actualizar',
+        disabled: modaOrdersLoading || modaProductsLoading,
         onclick: () => {
-          loadModaOrders();
-          loadAnalytics();
+          badgesLoaded = false;
+          loadAdminBadges();
+          if (modaSubTab === 'products') loadModaProducts({ append: false });
+          else if (modaSubTab === 'orders' || modaSubTab === 'customers') loadModaOrders({ append: false });
+          else {
+            loadModaOrders({ append: false });
+            loadAnalytics({ append: false });
+          }
         },
       }),
       el('button', {
@@ -2052,6 +2740,444 @@ function renderModaTab() {
     ]);
   }
 
+  if (modaSubTab === 'products') {
+    const stackChildren = [subTabsBar];
+
+    const topBar = el('div', { className: 'admin-card-head' }, [
+      el('div', {}, [
+        el('h4', { style: 'margin:0', textContent: `Catálogo de Moda (${activeProductsCount} activos / ${mergedProducts.length} total)` }),
+        el('p', {
+          className: 'admin-muted',
+          style: 'font-size:12.5px;margin-top:3px',
+          textContent: 'Los cambios se reflejan automáticamente en /moda/. Podés cargar fotos subiéndolas desde tu dispositivo o pegando una URL / enlace de Google Drive.',
+        }),
+      ]),
+      el('button', {
+        type: 'button',
+        className: 'admin-btn-primary',
+        textContent: '+ Nuevo producto',
+        onclick: () => startNewProductDraft(),
+      }),
+    ]);
+    stackChildren.push(topBar);
+
+    if (editingProduct) {
+      const draft = editingProduct;
+      const skuInput = el('input', {
+        type: 'text',
+        value: draft.sku,
+        disabled: !draft.isNew,
+        maxLength: 40,
+        placeholder: 'GRV-D01-REM-NEG-01',
+      });
+      skuInput.addEventListener('input', () => {
+        draft.sku = skuInput.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        if (skuInput.value !== draft.sku) skuInput.value = draft.sku;
+      });
+
+      const nameInput = el('input', { type: 'text', maxLength: 120, required: true, placeholder: 'Ej: Manual de la Oscuridad' });
+      nameInput.value = draft.name;
+      nameInput.addEventListener('input', () => { draft.name = nameInput.value; });
+
+      const itemInput = el('input', { type: 'text', maxLength: 80, required: true, placeholder: 'Ej: Remera Oversize' });
+      itemInput.value = draft.item;
+      itemInput.addEventListener('input', () => { draft.item = itemInput.value; });
+
+      const colorInput = el('input', { type: 'text', maxLength: 60, required: true, placeholder: 'Ej: Negro' });
+      colorInput.value = draft.color;
+      colorInput.addEventListener('input', () => { draft.color = colorInput.value; });
+
+      const catSelect = el('select', {}, Object.entries(PRODUCT_CATEGORIES).map(([code, label]) =>
+        el('option', { value: code, textContent: label })
+      ));
+      catSelect.value = draft.category;
+      catSelect.addEventListener('change', () => { draft.category = catSelect.value; });
+
+      const priceInput = el('input', { type: 'number', min: '0', max: '100000000', step: '100', required: true });
+      priceInput.value = String(draft.price);
+      priceInput.addEventListener('input', () => { draft.price = priceInput.value; });
+
+      const orderInput = el('input', { type: 'number', min: '0', max: '10000', step: '10' });
+      orderInput.value = String(draft.sortOrder);
+      orderInput.addEventListener('input', () => { draft.sortOrder = orderInput.value; });
+
+      const lookSelect = el('select', {}, LOOK_CODES.map((code) =>
+        el('option', { value: code, textContent: code ? `Lookbook ${code}` : 'Ninguno (solo foto)' })
+      ));
+      lookSelect.value = draft.lookCode || '';
+      lookSelect.addEventListener('change', () => { draft.lookCode = lookSelect.value; });
+
+      const storyInput = el('textarea', { maxLength: 600, placeholder: 'Descripción opcional de la prenda o la estampa…' });
+      storyInput.value = draft.story || '';
+      storyInput.addEventListener('input', () => { draft.story = storyInput.value; });
+
+      const photoInput = el('input', {
+        type: 'text',
+        maxLength: 500,
+        placeholder: draft.photo && draft.photo.startsWith('fs:')
+          ? 'Foto subida desde tu dispositivo (pegá una URL para reemplazarla)'
+          : 'https://... o /assets/... o enlace de Google Drive',
+      });
+      photoInput.value = draft.photo && !draft.photo.startsWith('fs:') ? draft.photo : '';
+      photoInput.addEventListener('input', () => {
+        const val = photoInput.value;
+        draft.photo = val === '' && draft.originalPhoto.startsWith('fs:') && !draft.clearedFsPhoto && !pendingImageUpload
+          ? draft.originalPhoto
+          : val;
+        if (val.trim()) draft.clearedFsPhoto = false;
+        if (pendingImageUpload) pendingImageUpload = null;
+      });
+
+      const fileInput = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/*', className: 'admin-prod-file-input' });
+      fileInput.addEventListener('change', async () => {
+        const f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        try {
+          const compressed = await compressImageFile(f);
+          pendingImageUpload = compressed;
+          draft.clearedFsPhoto = false;
+          notice = { type: 'info', text: `Foto lista para guardar (~${compressed.kb} KB). Tocá «Guardar producto» para publicarla.` };
+        } catch (err) {
+          notice = { type: 'error', text: err instanceof Error ? err.message : 'No se pudo cargar la imagen.' };
+        }
+        render();
+      });
+
+      const previewBox = el('div', { className: 'admin-upload-preview' });
+      const previewSrc = pendingImageUpload?.dataUrl
+        || (draft.photo && draft.photo.startsWith('fs:')
+          ? (modaImageCache.get(draft.photo.slice(3)) || EMPTY_IMG_PLACEHOLDER)
+          : resolveAdminThumbSrc(draft.photo));
+      if (previewSrc) {
+        const imgAttrs = { src: previewSrc, alt: draft.name || 'Vista previa' };
+        if (!pendingImageUpload && draft.photo && draft.photo.startsWith('fs:') && !modaImageCache.has(draft.photo.slice(3))) {
+          imgAttrs['data-fs-img'] = draft.photo.slice(3);
+        }
+        previewBox.append(el('img', imgAttrs));
+      } else {
+        previewBox.textContent = 'Sin foto';
+      }
+
+      const activeCheck = el('input', { type: 'checkbox' });
+      activeCheck.checked = draft.active !== false;
+      activeCheck.addEventListener('change', () => { draft.active = activeCheck.checked; });
+
+      const sizeKeys = Object.keys(draft.sizes || {});
+      const sizesGrid = el('div', { className: 'admin-sizes-grid' }, sizeKeys.map((sz) => {
+        const qtyIn = el('input', { type: 'number', min: '0', max: '999', step: '1' });
+        qtyIn.value = String(draft.sizes[sz] ?? 0);
+        qtyIn.addEventListener('input', () => { draft.sizes[sz] = qtyIn.value; });
+        return el('div', { className: 'admin-size-box' }, [
+          el('div', { className: 'admin-size-head' }, [
+            el('strong', { textContent: sz === 'TU' ? 'TU (único)' : sz }),
+            sizeKeys.length > 1
+              ? el('button', {
+                  type: 'button',
+                  className: 'admin-size-rm',
+                  title: `Quitar talle ${sz}`,
+                  textContent: '×',
+                  onclick: () => {
+                    delete draft.sizes[sz];
+                    render();
+                  },
+                })
+              : null,
+          ]),
+          qtyIn,
+        ]);
+      }));
+
+      const quickAddBtns = STANDARD_SIZES.filter((sz) => !Object.prototype.hasOwnProperty.call(draft.sizes, sz)).map((sz) =>
+        el('button', {
+          type: 'button',
+          className: 'admin-filter-btn',
+          textContent: `+ ${sz}`,
+          onclick: () => {
+            if (Object.keys(draft.sizes).length >= 10) return;
+            draft.sizes[sz] = 1;
+            render();
+          },
+        })
+      );
+
+      const customSzIn = el('input', { type: 'text', maxLength: 8, placeholder: 'Otro (ej: 38)', style: 'width:110px;padding:6px 8px;font-size:12px;background:#111115;border:1px solid #3c3c45;border-radius:4px;color:#fff' });
+      customSzIn.value = customSizeDraft;
+      customSzIn.addEventListener('input', () => { customSizeDraft = customSzIn.value.toUpperCase(); });
+
+      const form = el('form', { className: 'admin-card', onsubmit: (ev) => saveModaProduct(ev) }, [
+        el('div', { className: 'admin-card-head' }, [
+          el('h4', { textContent: draft.isNew ? 'Nuevo producto' : `Editando: ${draft.sku}` }),
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            textContent: 'Cancelar',
+            onclick: () => {
+              editingProduct = null;
+              pendingImageUpload = null;
+              render();
+            },
+          }),
+        ]),
+        el('div', { className: 'admin-form-grid' }, [
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'SKU (código único) *' }), skuInput]),
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'Nombre del modelo *' }), nameInput]),
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'Categoría' }), catSelect]),
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'Tipo de prenda *' }), itemInput]),
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'Color *' }), colorInput]),
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'Precio (ARS) *' }), priceInput]),
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'Orden en el catálogo' }), orderInput]),
+          el('label', { className: 'admin-field' }, [el('span', { textContent: 'Lookbook (sprites del book)' }), lookSelect]),
+        ]),
+        el('div', { className: 'admin-field' }, [
+          el('span', { textContent: 'Talles y stock disponible' }),
+          sizesGrid,
+          el('div', { className: 'admin-toolbar', style: 'margin-top:6px' }, [
+            ...quickAddBtns,
+            customSzIn,
+            el('button', {
+              type: 'button',
+              className: 'admin-filter-btn',
+              textContent: 'Agregar talle',
+              onclick: () => {
+                const sz = customSizeDraft.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+                if (!sz || Object.keys(draft.sizes).length >= 10) return;
+                draft.sizes[sz] = 1;
+                customSizeDraft = '';
+                render();
+              },
+            }),
+          ]),
+        ]),
+        el('div', { className: 'admin-field' }, [
+          el('span', { textContent: 'Foto de la prenda' }),
+          el('div', { className: 'admin-upload-row' }, [
+            previewBox,
+            el('div', { style: 'flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px' }, [
+              photoInput,
+              el('div', { className: 'admin-toolbar' }, [
+                el('button', {
+                  type: 'button',
+                  className: 'admin-btn-secondary',
+                  textContent: pendingImageUpload ? `Cambiar foto (~${pendingImageUpload.kb} KB)` : 'Subir foto desde mi dispositivo',
+                  onclick: () => fileInput.click(),
+                }),
+                fileInput,
+                (pendingImageUpload || draft.photo)
+                  ? el('button', {
+                      type: 'button',
+                      className: 'admin-btn-danger',
+                      textContent: 'Quitar foto',
+                      onclick: () => {
+                        pendingImageUpload = null;
+                        draft.photo = '';
+                        draft.clearedFsPhoto = true;
+                        render();
+                      },
+                    })
+                  : null,
+              ]),
+            ]),
+          ]),
+        ]),
+        el('label', { className: 'admin-field' }, [el('span', { textContent: 'Descripción / historia (opcional)' }), storyInput]),
+        el('label', { className: 'admin-check-label' }, [
+          activeCheck,
+          el('span', { textContent: 'Visible en la tienda de Moda' }),
+        ]),
+        el('div', { className: 'admin-toolbar' }, [
+          el('button', {
+            type: 'submit',
+            className: 'admin-btn-primary',
+            disabled: savingProduct,
+            textContent: savingProduct ? 'Guardando…' : 'Guardar producto',
+          }),
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            disabled: savingProduct,
+            textContent: 'Cancelar',
+            onclick: () => {
+              editingProduct = null;
+              pendingImageUpload = null;
+              render();
+            },
+          }),
+        ]),
+      ]);
+      stackChildren.push(form);
+    }
+
+    const listHost = el('div');
+
+    const populateProductList = () => {
+      listHost.textContent = '';
+      const needle = modaProdSearch.trim().toLowerCase();
+      const visibleProducts = mergedProducts.filter((p) => {
+        if (modaProdFilter === 'hidden' && p.active) return false;
+        if (modaProdFilter !== 'all' && modaProdFilter !== 'hidden' && p.category !== modaProdFilter) return false;
+        if (!needle) return true;
+        return `${p.sku} ${p.name} ${p.item} ${p.color}`.toLowerCase().includes(needle);
+      });
+
+      if (modaProductsLoading && !modaProductsLoaded) {
+        listHost.append(el('p', { className: 'admin-muted', textContent: 'Cargando catálogo de productos…' }));
+        return;
+      }
+      if (visibleProducts.length === 0) {
+        listHost.append(el('p', { className: 'admin-muted', textContent: 'No hay productos que coincidan con el filtro.' }));
+        return;
+      }
+
+      const listEl = el('div', { className: 'admin-prod-list' }, visibleProducts.map((p) => {
+        const thumb = el('div', { className: 'admin-prod-thumb' });
+        if (p.photo) {
+          if (p.photo.startsWith('fs:')) {
+            const imgId = p.photo.slice(3);
+            const cached = modaImageCache.get(imgId);
+            const attrs = { src: cached || EMPTY_IMG_PLACEHOLDER, alt: p.name };
+            if (!cached) attrs['data-fs-img'] = imgId;
+            thumb.append(el('img', attrs));
+          } else {
+            thumb.append(el('img', { src: resolveAdminThumbSrc(p.photo), alt: p.name, loading: 'lazy' }));
+          }
+        } else {
+          thumb.textContent = p.lookCode ? `Book\n${p.lookCode}` : 'Sin foto';
+        }
+
+        const totalStock = Object.values(p.sizes || {}).reduce((s, q) => s + Math.max(0, Math.round(Number(q) || 0)), 0);
+        const sizeStr = Object.entries(p.sizes || {}).map(([sz, q]) => `${sz}:${q}`).join(' · ');
+
+        const actionBtns = [
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            textContent: 'Editar',
+            onclick: () => startEditProductDraft(p),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            textContent: p.active ? 'Ocultar' : 'Mostrar',
+            onclick: () => toggleModaProductActive(p),
+          }),
+        ];
+
+        if (p.hasOverride) {
+          if (confirmDeleteProductSku === p.sku) {
+            actionBtns.push(
+              el('button', {
+                type: 'button',
+                className: 'admin-btn-danger',
+                textContent: p.isDefault ? 'Confirmar restauración' : 'Confirmar borrado',
+                onclick: () => deleteOrRestoreModaProduct(p),
+              }),
+              el('button', {
+                type: 'button',
+                className: 'admin-btn-secondary',
+                textContent: 'Cancelar',
+                onclick: () => {
+                  confirmDeleteProductSku = null;
+                  render();
+                },
+              })
+            );
+          } else {
+            actionBtns.push(
+              el('button', {
+                type: 'button',
+                className: 'admin-btn-danger',
+                textContent: p.isDefault ? 'Restaurar' : 'Eliminar',
+                onclick: () => {
+                  confirmDeleteProductSku = p.sku;
+                  render();
+                },
+              })
+            );
+          }
+        }
+
+        return el('article', { className: p.active ? 'admin-prod-row' : 'admin-prod-row is-hidden' }, [
+          thumb,
+          el('div', { className: 'admin-prod-info' }, [
+            el('div', { className: 'admin-prod-title' }, [
+              el('span', { textContent: p.name }),
+              el('span', {
+                className: p.active ? 'admin-prod-state' : 'admin-prod-state is-hidden',
+                textContent: p.active ? 'Activo' : 'Oculto',
+              }),
+              p.isCustom ? el('span', { className: 'admin-prod-badge', textContent: 'Nuevo' }) : null,
+              p.isDefault && p.hasOverride ? el('span', { className: 'admin-prod-badge', textContent: 'Editado' }) : null,
+            ]),
+            el('div', { className: 'admin-prod-meta' }, [
+              el('span', { textContent: p.sku }),
+              el('span', { textContent: `${p.item} · ${p.color}` }),
+              el('strong', { style: 'color:#eee', textContent: formatARS(p.price) }),
+            ]),
+            el('div', { className: 'admin-prod-meta' }, [
+              el('span', { textContent: `Stock: ${totalStock} (${sizeStr || 'sin talles'})` }),
+            ]),
+          ]),
+          el('div', { className: 'admin-prod-actions' }, actionBtns),
+        ]);
+      }));
+      listHost.append(listEl);
+      hydrateAdminProductThumbs(listHost);
+    };
+
+    const searchIn = el('input', {
+      type: 'search',
+      placeholder: 'Buscar por nombre, SKU o color…',
+      style: 'max-width:260px;padding:7px 10px;font-size:13px;background:#111115;border:1px solid #35353f;border-radius:4px;color:#fff',
+    });
+    searchIn.value = modaProdSearch;
+    searchIn.addEventListener('input', () => {
+      modaProdSearch = searchIn.value;
+      populateProductList();
+    });
+
+    const hiddenCount = mergedProducts.filter((p) => !p.active).length;
+    const catFilters = [
+      ['all', `Todos (${mergedProducts.length})`],
+      ...Object.entries(PRODUCT_CATEGORIES).map(([c, label]) => [c, `${label} (${mergedProducts.filter((p) => p.category === c).length})`]),
+      ...(hiddenCount > 0 ? [['hidden', `Ocultos (${hiddenCount})`]] : []),
+    ];
+
+    const filterRow = el('div', { className: 'admin-toolbar', style: 'justify-content:space-between' }, [
+      el('div', { className: 'admin-filter-bar' }, catFilters.map(([key, label]) =>
+        el('button', {
+          type: 'button',
+          className: modaProdFilter === key ? 'admin-filter-btn active' : 'admin-filter-btn',
+          textContent: label,
+          onclick: () => {
+            modaProdFilter = key;
+            render();
+          },
+        })
+      )),
+      searchIn,
+    ]);
+    stackChildren.push(filterRow);
+    populateProductList();
+    stackChildren.push(listHost);
+    if (modaProductsHasMore) {
+      stackChildren.push(
+        el('div', { className: 'admin-toolbar' }, [
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            disabled: modaProductsLoading,
+            textContent: modaProductsLoading ? 'Cargando…' : `Cargar más productos (${modaProductsRows.length} guardados cargados)`,
+            onclick: () => loadModaProducts({ append: true }),
+          }),
+        ])
+      );
+    }
+
+    const wrap = el('div', { className: 'admin-stack' }, stackChildren);
+    requestAnimationFrame(() => hydrateAdminProductThumbs(wrap));
+    return wrap;
+  }
+
   if (modaSubTab === 'orders') {
     const statusLabels = {
       pending: 'Pendiente',
@@ -2060,14 +3186,13 @@ function renderModaTab() {
       delivered: 'Entregado',
       cancelled: 'Cancelado',
     };
-    const countByStatus = (st) => modaOrdersRows.filter((o) => (o.status || 'pending') === st).length;
     const filterDefs = [
-      ['all', `Todos (${modaOrdersRows.length})`],
-      ['pending', `Pendientes (${countByStatus('pending')})`],
-      ['confirmed', `Confirmados (${countByStatus('confirmed')})`],
-      ['shipped', `Enviados (${countByStatus('shipped')})`],
-      ['delivered', `Entregados (${countByStatus('delivered')})`],
-      ['cancelled', `Cancelados (${countByStatus('cancelled')})`],
+      ['all', 'Todos'],
+      ['pending', pendingOrderCount > 0 ? `Pendientes (${pendingOrderCount})` : 'Pendientes'],
+      ['confirmed', 'Confirmados'],
+      ['shipped', 'Enviados'],
+      ['delivered', 'Entregados'],
+      ['cancelled', 'Cancelados'],
     ];
     const filtered = modaOrderFilter === 'all'
       ? modaOrdersRows
@@ -2083,7 +3208,8 @@ function renderModaTab() {
           textContent: label,
           onclick: () => {
             modaOrderFilter = key;
-            render();
+            modaOrdersCursor = null;
+            loadModaOrders({ append: false });
           },
         })
       )
@@ -2281,7 +3407,19 @@ function renderModaTab() {
       })
     );
 
-    return el('div', { className: 'admin-stack' }, [subTabsBar, kpiGrid, filterBar, orderList]);
+    const loadMoreOrders = modaOrdersHasMore
+      ? el('div', { className: 'admin-toolbar' }, [
+          el('button', {
+            type: 'button',
+            className: 'admin-btn-secondary',
+            disabled: modaOrdersLoading,
+            textContent: modaOrdersLoading ? 'Cargando…' : `Cargar más pedidos (${modaOrdersRows.length} cargados)`,
+            onclick: () => loadModaOrders({ append: true }),
+          }),
+        ])
+      : null;
+
+    return el('div', { className: 'admin-stack' }, [subTabsBar, kpiGrid, filterBar, orderList, loadMoreOrders]);
   }
 
   // Customers subtab
@@ -2342,9 +3480,7 @@ function render() {
       onclick: () => {
         adminOpen = !adminOpen;
         if (adminOpen && isVerifiedAdmin) {
-          if (!analyticsLoaded && !analyticsLoading && (activeTab === 'analytics' || activeTab === 'moda')) loadAnalytics();
-          if (!messagesLoaded && !messagesLoading) loadMessages();
-          if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+          ensureTabDataLoaded(activeTab);
         }
         render();
       },
@@ -2557,20 +3693,34 @@ function render() {
       onclick: () => {
         analyticsLoaded = false;
         analyticsRows = [];
+        analyticsCursor = null;
+        analyticsHasMore = false;
         messagesLoaded = false;
         messagesRows = [];
+        messagesCursor = null;
+        messagesHasMore = false;
+        unreadMsgCount = 0;
         modaOrdersLoaded = false;
         modaOrdersRows = [];
+        modaOrdersCursor = null;
+        modaOrdersHasMore = false;
+        pendingOrderCount = 0;
+        modaProductsLoaded = false;
+        modaProductsRows = [];
+        modaProductsCursor = null;
+        modaProductsHasMore = false;
+        badgesLoaded = false;
+        editingProduct = null;
+        pendingImageUpload = null;
+        confirmDeleteProductSku = null;
         confirmDeleteOrderId = null;
         signOut(auth);
       },
     }),
   ]);
 
-  const unreadBadge = messagesRows.filter((m) => m.status === 'unread').length;
-  const messagesLabel = unreadBadge > 0 ? `Mensajes (${unreadBadge})` : 'Mensajes';
-  const pendingOrdersBadge = modaOrdersRows.filter((o) => (o.status || 'pending') === 'pending').length;
-  const modaLabel = pendingOrdersBadge > 0 ? `Moda (${pendingOrdersBadge})` : 'Moda';
+  const messagesLabel = unreadMsgCount > 0 ? `Mensajes (${unreadMsgCount})` : 'Mensajes';
+  const modaLabel = pendingOrderCount > 0 ? `Moda (${pendingOrderCount})` : 'Moda';
 
   const tabs = el('div', { className: 'admin-tabs', role: 'tablist' }, [
     el('button', {
@@ -2581,8 +3731,8 @@ function render() {
       textContent: 'Analíticas',
       onclick: () => {
         activeTab = 'analytics';
-        if (!analyticsLoaded && !analyticsLoading) loadAnalytics();
-        else render();
+        ensureTabDataLoaded('analytics');
+        render();
       },
     }),
     el('button', {
@@ -2593,8 +3743,7 @@ function render() {
       textContent: modaLabel,
       onclick: () => {
         activeTab = 'moda';
-        if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
-        if (!analyticsLoaded && !analyticsLoading) loadAnalytics();
+        ensureTabDataLoaded('moda');
         render();
       },
     }),
@@ -2606,8 +3755,8 @@ function render() {
       textContent: messagesLabel,
       onclick: () => {
         activeTab = 'messages';
-        if (!messagesLoaded && !messagesLoading) loadMessages();
-        else render();
+        ensureTabDataLoaded('messages');
+        render();
       },
     }),
     el('button', {
@@ -2658,11 +3807,7 @@ function shouldAutoOpenAdmin() {
 function openAdminPanel({ scroll = true } = {}) {
   adminOpen = true;
   if (isVerifiedAdmin) {
-    if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
-      loadAnalytics();
-    }
-    if (!messagesLoaded && !messagesLoading) loadMessages();
-    if (!modaOrdersLoaded && !modaOrdersLoading) loadModaOrders();
+    ensureTabDataLoaded(activeTab);
   }
   render();
   if (scroll) {
@@ -2728,15 +3873,7 @@ async function init() {
       currentUser = user;
       isVerifiedAdmin = user ? await checkAdminStatus(user) : false;
       if (isVerifiedAdmin && adminOpen) {
-        if ((activeTab === 'analytics' || activeTab === 'moda') && !analyticsLoaded && !analyticsLoading) {
-          await loadAnalytics();
-        }
-        if (!messagesLoaded && !messagesLoading) {
-          loadMessages();
-        }
-        if (!modaOrdersLoaded && !modaOrdersLoading) {
-          loadModaOrders();
-        }
+        await ensureTabDataLoaded(activeTab);
       }
       render();
     });
