@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS delivery_methods (
  label TEXT NOT NULL,
  fee_ars INTEGER NOT NULL CHECK(fee_ars>=0),
  requires_address INTEGER NOT NULL CHECK(requires_address IN (0,1)),
- active INTEGER NOT NULL DEFAULT 0 CHECK(active IN (0,1))
+ active INTEGER NOT NULL DEFAULT 0 CHECK(active IN (0,1)),
+ max_items INTEGER CHECK(max_items IS NULL OR max_items BETWEEN 1 AND 100)
 );
 CREATE TABLE IF NOT EXISTS orders (
  ref TEXT PRIMARY KEY,

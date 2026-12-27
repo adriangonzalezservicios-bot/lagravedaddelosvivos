@@ -8,7 +8,7 @@ const sku='GRV-NOV-MAL-BIK-66-1';
 function harness(){
  const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
  const db={prepare(query){return {bind(...args){const stmt=sql.prepare(query);return {all:async()=>({results:stmt.all(...args)}),first:async()=>stmt.get(...args)||null,run:async()=>stmt.run(...args)}}}},async batch(stmts){sql.exec('BEGIN');try{for(const stmt of stmts)await stmt.run();sql.exec('COMMIT')}catch(e){sql.exec('ROLLBACK');throw e}}};
- sql.prepare('INSERT INTO inventory VALUES (?,?)').run(sku,3);sql.exec("INSERT INTO delivery_methods VALUES ('pickup','Retiro de prueba',0,0,1)");
+ sql.prepare('INSERT INTO inventory VALUES (?,?)').run(sku,3);sql.exec("INSERT INTO delivery_methods(code,label,fee_ars,requires_address,active) VALUES ('pickup','Retiro de prueba',0,0,1)");
  const env={CHECKOUT_MODE:'test',CHECKOUT_TEST_KEY:'mock-test',MP_ACCESS_TOKEN:'TEST-mock',MP_WEBHOOK_SECRET:'demo-secret',MP_MERCHANT_ID:'mock-merchant',CHECKOUT_DB:db};
  const order={requestId:crypto.randomUUID(),cart:[{sku,qty:2}],email:'test@example.com',name:'Prueba',phone:'1112345678',deliveryCode:'pickup',expectedTotal:21800};
  let created, status='created',detail='',paid=0,calls=0;
@@ -50,4 +50,9 @@ test('validates shipping zones and excludes stockless carts from online payment'
  assert.equal(h.calls,0);
  const cfg=await (await h.call('/config')).json();assert.equal(cfg.available[sku],3);
  h.sql.exec("UPDATE inventory SET available=0");assert.equal((await (await h.call('/config')).json()).enabled,false);
+});
+
+test('enforces configured maximum shipment quantity',async()=>{
+ const h=harness();h.sql.exec("UPDATE delivery_methods SET max_items=1");
+ assert.equal((await h.call('/orders',h.order)).status,409);assert.equal(h.calls,0);
 });
