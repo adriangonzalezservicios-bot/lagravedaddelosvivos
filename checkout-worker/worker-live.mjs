@@ -24,10 +24,25 @@ async function fingerprint(x){const val=JSON.stringify({items:x.items,name:x.nam
 async function rows(db,sql,...args){return (await db.prepare(sql).bind(...args).all()).results||[]}
 async function first(db,sql,...args){return db.prepare(sql).bind(...args).first()}
 async function update(db,sql,...args){return db.prepare(sql).bind(...args).run()}
-async function activeDelivery(env){return rows(env.CHECKOUT_DB,'SELECT code,label,fee_ars,requires_address,max_items FROM delivery_methods WHERE active=1 ORDER BY code')}
+async function activeDelivery(env){const methods=await rows(env.CHECKOUT_DB,'SELECT code,label,fee_ars,requires_address,max_items FROM delivery_methods WHERE active=1 ORDER BY fee_ars,code');const zones=await rows(env.CHECKOUT_DB,"SELECT delivery_code,postal_prefix FROM delivery_zones WHERE postal_prefix LIKE 'CPA:%'");return methods.map(m=>({...m,provinces:zones.filter(z=>z.delivery_code===m.code).map(z=>z.postal_prefix.slice(4))}));}
 async function mpCall(env,path='',options={}){const r=await fetch(API+path,{...options,signal:AbortSignal.timeout(15000),headers:{'Authorization':'Bearer '+env.MP_ACCESS_TOKEN,'Accept':'application/json','Content-Type':'application/json',...(options.headers||{})}});let body;try{body=await r.json()}catch{body=null}return {ok:r.ok,status:r.status,body}}
 function checkoutURL(value){try{const u=new URL(value);return u.protocol==='https:'&&['www.mercadopago.com.ar','mercadopago.com.ar'].includes(u.hostname)&&u.pathname.startsWith('/checkout/')?u.href:null}catch{return null}}
-async function quote(env,body){const x=inputOrder(body);const d=await first(env.CHECKOUT_DB,'SELECT code,label,fee_ars,requires_address,max_items FROM delivery_methods WHERE active=1 AND code=?',x.deliveryCode);check(d,409,'No hay un método de entrega confirmado. Consultanos por WhatsApp.');check(d.max_items===null||x.items.reduce((n,i)=>n+i.qty,0)<=d.max_items,409,'Para un pedido de ese tamaño, consultanos el costo de envío por WhatsApp.');check(!d.requires_address||(x.address.length>=5&&/^(?:[A-Z]\d{4}[A-Z]{3}|\d{4})$/i.test(x.zip)),400,'Completá la dirección y el código postal argentino.');if(d.requires_address){const zip4=x.zip.toUpperCase().match(/\d{4}/)[0];const zone=await first(env.CHECKOUT_DB,'SELECT 1 AS allowed FROM delivery_zones WHERE delivery_code=? AND (postal_prefix=? OR postal_prefix=\'ALL-AR\' OR (length(postal_prefix)<4 AND substr(?,1,length(postal_prefix))=postal_prefix)) LIMIT 1',d.code,zip4,zip4);check(zone,409,'El envío no está disponible para ese código postal. Consultanos por WhatsApp.');}let subtotal=x.items.reduce((sum,i)=>sum+i.price*i.qty,0);check(int(subtotal)&&subtotal>0&&subtotal<10000000,400,'Importe inválido.');let total=subtotal+d.fee_ars;check(int(total)&&total>0&&total<=10000000,400,'Importe inválido.');check(x.expectedTotal===total,409,'El precio o envío cambió. Revisá el total antes de pagar.');return {...x,subtotal,total,delivery:d}}
+async function quote(env,body){
+ const x=inputOrder(body);const d=await first(env.CHECKOUT_DB,'SELECT code,label,fee_ars,requires_address,max_items FROM delivery_methods WHERE active=1 AND code=?',x.deliveryCode);
+ check(d,409,'Elegí un destino con envío habilitado.');check(d.max_items===null||x.items.reduce((n,i)=>n+i.qty,0)<=d.max_items,409,'Para un pedido de ese tamaño, consultanos el costo de envío por WhatsApp.');
+ if(d.requires_address){
+  check(x.address.length>=5&&/^(?:[A-Z][1-9]\d{3}[A-Z]{3}|[1-9]\d{3})$/i.test(x.zip),400,'Completá la dirección y el código postal argentino.');
+  const zones=await rows(env.CHECKOUT_DB,'SELECT postal_prefix FROM delivery_zones WHERE delivery_code=?',d.code);
+  const postal=x.zip.toUpperCase(),regional=zones.some(z=>z.postal_prefix.startsWith('CPA:'));
+  if(regional){check(/^[A-Z][1-9]\d{3}[A-Z]{3}$/.test(postal),400,'Ingresá el CPA completo de 8 caracteres para verificar tu región.');check(zones.some(z=>z.postal_prefix==='CPA:'+postal[0]),409,'El código postal corresponde a otra región. Corregí la provincia de destino.')}
+  else {const z4=postal.match(/\d{4}/)[0];check(zones.some(z=>z.postal_prefix==='ALL-AR'||z4.startsWith(z.postal_prefix)),409,'El envío no está disponible para ese código postal. Consultanos por WhatsApp.');}
+ }
+ const subtotal=x.items.reduce((sum,i)=>sum+i.price*i.qty,0);
+ check(int(subtotal)&&subtotal>0&&subtotal<10000000,400,'Importe inválido.');
+ const total=subtotal+d.fee_ars;check(int(total)&&total>0&&total<=10000000,400,'Importe inválido.');
+ check(x.expectedTotal===total,409,'El precio o envío cambió. Revisá el total antes de pagar.');
+ return {...x,subtotal,total,delivery:d};
+}
 export function makePayload(order,items){
  const back=ORIGIN+'/moda/?checkout_ref='+encodeURIComponent(order.ref);
  return {type:'online',processing_mode:'manual',capture_mode:'automatic_async',total_amount:money(order.amount_ars),external_reference:order.ref,payer:{email:order.email},description:'GRAVEDAD · Pedido '+order.ref.slice(0,8),items:[...items.map(i=>({title:i.title,unit_price:money(i.price_ars),quantity:i.qty})),...(order.shipping_ars?[{title:'Envío',unit_price:money(order.shipping_ars),quantity:1}]:[])],config:{online:{success_url:back,failure_url:back,pending_url:back,auto_return:'all'}}};
