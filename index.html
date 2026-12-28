@@ -509,6 +509,10 @@ function render(){
   const text=document.createElement('p');text.textContent=selected==='link'?'Tu pedido está listo. Enviá la solicitud para recibir el link de Mercado Pago.':'Tu pedido está listo. Enviá el resumen para coordinar el pago y la entrega.';
   const a=document.createElement('a');a.className='cta';a.target='_blank';a.rel='noopener';a.href='https://wa.me/5491133672920?text='+encodeURIComponent(msg);a.textContent=selected==='link'?'Enviar solicitud de link ↗':'Abrir WhatsApp ↗';
   ready.append(text,a);setSt('Todavía no se realizó ningún cobro.','ok');
+  if(window.gravedadModa?.submitOrder){
+   const orderNote=[selected==='link'?'[Solicitud de link Mercado Pago]':'[Coordinar por WhatsApp]',checkoutDraft.notes.trim()].filter(Boolean).join(' ');
+   window.gravedadModa.submitOrder({customerName:name,customerPhone:phone,customerEmail:email,customerCity:[checkoutDraft.city.trim(),checkoutDraft.province?provincesAR[checkoutDraft.province]:''].filter(Boolean).join(', '),notes:orderNote,items:lineItems,subtotal,discount:0}).then(res=>{if(res?.orderCode)setSt('Pedido registrado · Código '+res.orderCode+'. Abrí WhatsApp para confirmar.','ok')}).catch(()=>{});
+  }
  };
 }
 for(const dialog of document.querySelectorAll('dialog')){
@@ -530,6 +534,68 @@ cart.onclick=()=>{lastOrderResult=null;bag.showModal();render()};show('TOD');ren
  }catch{notice.textContent='No pudimos verificar el estado del pago ahora. No lo repitas; consultanos con esta referencia: '+ref;}
 })();
 
+window.onGravedadCatalogUpdate=function(rows){
+ if(!Array.isArray(rows)||!rows.length)return;
+ let changed=false;
+ const rebuildStock=()=>{
+  for(const k of Object.keys(stock))delete stock[k];
+  for(const [key,p] of Object.entries(products)){
+   if(!p.hold&&p.sizes&&typeof p.sizes==='object'){
+    for(const [size,max] of Object.entries(p.sizes)){
+     const num=Number(max);
+     stock[key+'-'+size]={...p,size,max:(max===null||!Number.isFinite(num)||num<=0)?Number.MAX_SAFE_INTEGER:num};
+    }
+   }
+  }
+  for(const [sku,n] of Object.entries(directConfig.available||{})){
+   if(stock[sku]&&Number.isSafeInteger(n)&&n>0)stock[sku].max=Math.min(stock[sku].max,n);
+  }
+  for(const sku of Object.keys(order)){
+   if(!stock[sku])delete order[sku];
+   else order[sku]=Math.min(order[sku],stock[sku].max);
+  }
+ };
+ for(const row of rows){
+  const sku=String(row.sku||row.id||'').trim();
+  if(!sku||!/^[A-Z0-9-]+$/.test(sku))continue;
+  if(row.active===false){
+   if(Object.prototype.hasOwnProperty.call(products,sku)){delete products[sku];changed=true}
+   continue;
+  }
+  const safePhoto=(typeof row.photo==='string'&&(/^(\/assets\/|\/moda\/|https:\/\/)/.test(row.photo)||/^fs:[a-zA-Z0-9_-]+$/.test(row.photo)))?row.photo:(products[sku]?.photo||'');
+  const nextSizes=(row.sizes&&typeof row.sizes==='object'&&Object.keys(row.sizes).length)?row.sizes:(products[sku]?.sizes||{TU:null});
+  const merged={
+   ...(products[sku]||{}),
+   item:String(row.item||products[sku]?.item||'Prenda'),
+   name:String(row.name||products[sku]?.name||sku),
+   color:String(row.color||products[sku]?.color||'Negro'),
+   price:Number.isFinite(Number(row.price))?Math.max(0,Math.round(Number(row.price))):(products[sku]?.price||0),
+   sizes:nextSizes,
+   photo:safePhoto.startsWith('fs:')?(products[sku]?.photo||''):safePhoto,
+   description:typeof row.story==='string'&&row.story.trim()?row.story.trim():(products[sku]?.description||''),
+   collection:typeof row.collection==='string'&&row.collection.trim()?row.collection.trim():(products[sku]?.collection||'Selección nueva'),
+   kits:typeof row.kits==='string'?row.kits.trim():(products[sku]?.kits||''),
+   seasons:Array.isArray(row.seasons)?row.seasons:(products[sku]?.seasons||[]),
+   hold:typeof row.hold==='boolean'?row.hold:Boolean(products[sku]?.hold),
+   availabilityNote:typeof row.availabilityNote==='string'?row.availabilityNote.trim():(products[sku]?.availabilityNote||''),
+  };
+  products[sku]=merged;
+  changed=true;
+  if(safePhoto.startsWith('fs:')&&window.gravedadModa?.loadImage){
+   const imgId=safePhoto.slice(3);
+   window.gravedadModa.loadImage(imgId).then(dataUrl=>{
+    if(dataUrl&&products[sku]){products[sku].photo=dataUrl;show();}
+   });
+  }
+ }
+ if(changed){
+  rebuildStock();
+  const sizeSel=el('size');
+  const allSizes=[...new Set(Object.values(products).flatMap(p=>Object.keys(p.sizes||{})))];
+  for(const s of allSizes)if(sizeSel&&![...sizeSel.options].some(o=>o.value===s))sizeSel.add(new Option(sizeLabel(s),s));
+  show();render();
+ }
+};
 </script><script src="/moda/instagram/looks.js"></script><script src="/moda/looks/looks.js?v=20261228-temporada"></script><script type="module" src="/moda/moda-firebase.js"></script></body></html>
 
 

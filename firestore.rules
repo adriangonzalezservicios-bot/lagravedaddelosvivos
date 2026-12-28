@@ -234,6 +234,11 @@ service cloud.firestore {
           'photo',
           'lookCode',
           'story',
+          'collection',
+          'kits',
+          'seasons',
+          'hold',
+          'availabilityNote',
           'active',
           'sortOrder',
           'updatedBy',
@@ -241,7 +246,7 @@ service cloud.firestore {
         ])
         && data.sku is string && data.sku.size() >= 3 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9\\-]+$')
         && data.item is string && data.item.size() >= 1 && data.item.size() <= 80
-        && data.category is string && data.category in ['REM', 'MUS', 'CAM', 'GOR', 'TOT', 'OTR']
+        && data.category is string && data.category in ['REM', 'MUS', 'TOP', 'PAN', 'BER', 'FAL', 'CAM', 'BLA', 'CHA', 'MAL', 'ACC', 'VES', 'GOR', 'TOT', 'SET', 'OTR']
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && data.color is string && data.color.size() >= 1 && data.color.size() <= 60
         && data.price is int && data.price >= 0 && data.price <= 100000000
@@ -249,6 +254,11 @@ service cloud.firestore {
         && data.photo is string && data.photo.size() <= 500 && (data.photo == '' || data.photo.matches('^(/assets/|/moda/|https://|fs:[a-zA-Z0-9_\\-]+).*$'))
         && data.lookCode is string && data.lookCode.size() <= 8 && data.lookCode.matches('^[A-Z0-9]*$')
         && data.story is string && data.story.size() <= 600
+        && (!('collection' in data) || (data.collection is string && data.collection.size() <= 80))
+        && (!('kits' in data) || (data.kits is string && data.kits.size() <= 120))
+        && (!('seasons' in data) || (data.seasons is list && data.seasons.size() <= 5))
+        && (!('hold' in data) || data.hold is bool)
+        && (!('availabilityNote' in data) || (data.availabilityNote is string && data.availabilityNote.size() <= 160))
         && data.active is bool
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
         && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid
@@ -402,6 +412,11 @@ service cloud.firestore {
           'photo',
           'lookCode',
           'story',
+          'collection',
+          'kits',
+          'seasons',
+          'hold',
+          'availabilityNote',
           'active',
           'sortOrder',
           'updatedBy',

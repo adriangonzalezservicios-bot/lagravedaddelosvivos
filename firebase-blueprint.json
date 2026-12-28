@@ -254,7 +254,7 @@
         "item": { "type": "string", "minLength": 1, "maxLength": 80 },
         "category": {
           "type": "string",
-          "enum": ["REM", "MUS", "CAM", "GOR", "TOT", "OTR"]
+          "enum": ["REM", "MUS", "TOP", "PAN", "BER", "FAL", "CAM", "BLA", "CHA", "MAL", "ACC", "VES", "GOR", "TOT", "SET", "OTR"]
         },
         "name": { "type": "string", "minLength": 1, "maxLength": 120 },
         "color": { "type": "string", "minLength": 1, "maxLength": 60 },
@@ -270,6 +270,14 @@
         },
         "lookCode": { "type": "string", "maxLength": 8, "pattern": "^[A-Z0-9]*$" },
         "story": { "type": "string", "maxLength": 600 },
+        "collection": { "type": "string", "maxLength": 80 },
+        "kits": { "type": "string", "maxLength": 120 },
+        "seasons": {
+          "type": "array",
+          "description": "Optional season tags (max 5, e.g. VER, PLA)."
+        },
+        "hold": { "type": "boolean" },
+        "availabilityNote": { "type": "string", "maxLength": 160 },
         "active": { "type": "boolean" },
         "sortOrder": { "type": "integer" },
         "updatedBy": {

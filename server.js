@@ -50,6 +50,31 @@ app.get('/api/firebase-config', (_req, res) => {
   }
 });
 
+let cachedBaseCatalog = null;
+let cachedBaseCatalogMtime = 0;
+
+app.get('/api/storefront-catalog', (_req, res) => {
+  try {
+    const indexPath = path.join(__dirname, 'index.html');
+    const stat = fs.statSync(indexPath);
+    if (!cachedBaseCatalog || stat.mtimeMs !== cachedBaseCatalogMtime) {
+      const html = fs.readFileSync(indexPath, 'utf-8');
+      const match = html.match(/const products=\s*(\{[\s\S]*?\});\s*const money=/);
+      if (!match) {
+        res.status(500).json({ error: 'Catalog source not found' });
+        return;
+      }
+      const parsed = JSON.parse(match[1]);
+      cachedBaseCatalog = { count: Object.keys(parsed).length, products: parsed };
+      cachedBaseCatalogMtime = stat.mtimeMs;
+    }
+    res.setHeader('Cache-Control', 'no-cache');
+    res.json(cachedBaseCatalog);
+  } catch {
+    res.status(500).json({ error: 'Unable to load storefront catalog' });
+  }
+});
+
 app.get('/api/audio/:id', async (req, res) => {
   const { id } = req.params;
   if (!ALLOWED_AUDIO_IDS.has(id)) {
