@@ -3,6 +3,12 @@ const ORIGIN='https://lagravedaddelosvivos.com.ar', API='https://api.mercadopago
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const validMpId=/^(?:ORD|ORDTST)[a-zA-Z0-9]{10,80}$/;
 const int=x=>Number.isSafeInteger(x);
+// Only variants with a current, cost-audited list price participate. A future
+// price edit does not inherit an unreviewed discount. Costs remain private.
+const ELIGIBLE_PRODUCTS={"GRV-NOV-MAL-BIK-66":11900,"GRV-NOV-MAL-BIK-67":11900,"GRV-NOV-MAL-BIK-68":27100,"GRV-NOV-MAL-BIK-69":20600,"GRV-NOV-MAL-BIK-70":20600,"GRV-NOV-MAL-BIK-71":18400,"GRV-NOV-MAL-BIK-72":20600,"GRV-NOV-MAL-BIK-73":31500,"GRV-NOV-MAL-BIK-74":11900,"GRV-NOV-MAL-BIK-75":27100,"GRV-NOV-REM-VER-31":14100,"GRV-NOV-REM-VER-32":21700,"GRV-NOV-REM-VER-33":21700,"GRV-NOV-REM-VER-34":13000,"GRV-NOV-REM-VER-35":13000,"GRV-NOV-REM-VER-36":10800,"GRV-NOV-REM-VER-37":18400,"GRV-NOV-REM-VER-38":18400,"GRV-NOV-REM-VER-39":21700,"GRV-NOV-REM-VER-40":10800,"GRV-NOV-REM-VER-41":9700,"GRV-NOV-REM-VER-42":10800,"GRV-NOV-REM-VER-43":10800,"GRV-NOV-REM-VER-44":13000,"GRV-NOV-REM-VER-45":13000,"GRV-NOV-REM-VER-46":13000,"GRV-NOV-REM-VER-47":10800,"GRV-NOV-REM-VER-48":17300,"GRV-NOV-REM-VER-49":17300,"GRV-NOV-PAN-VER-50":40200,"GRV-NOV-PAN-VER-51":34700,"GRV-NOV-PAN-VER-52":31500,"GRV-NOV-PAN-VER-53":20600,"GRV-NOV-BER-VER-54":29300,"GRV-NOV-BER-VER-55":29300,"GRV-NOV-BER-VER-56":32500,"GRV-NOV-BER-VER-57":26000,"GRV-NOV-MAL-VER-62":16200,"GRV-NOV-MAL-VER-63":34700,"GRV-NOV-MAL-VER-64":32500,"GRV-NOV-MAL-VER-65":13000,"GRV-KIT-REM-NEG-01":15900,"GRV-KIT-REM-CRU-02":15900,"GRV-KIT-PAN-NEG-03":29300,"GRV-KIT-MUS-BLA-04":15200,"GRV-KIT-TOP-NEG-06":13000,"GRV-KIT-REM-NEG-07":17300,"GRV-KIT-FAL-NEG-08":14100,"GRV-KIT-CAM-BLA-09":30400,"GRV-KIT-MUS-NEG-10":15200,"GRV-KIT-PAN-NEG-11":30400,"GRV-KIT-BLA-NEG-13":20600,"GRV-KIT-PAN-NEG-14":24900,"GRV-NOV-BER-NEG-01":31500,"GRV-NOV-ACC-NEG-02":14100,"GRV-NOV-CHA-NEG-03":19500,"GRV-NOV-PAN-NEG-04":36900,"GRV-NOV-PAN-NEG-05":29300,"GRV-NOV-TOP-NEG-08":21700,"GRV-NOV-TOP-BLA-09":24900,"GRV-NOV-ACC-NEG-10":15200,"GRV-NOV-BER-NEG-11":21700,"GRV-NOV-CHA-NEG-12":63000,"GRV-NOV-PAN-GRS-13":32500,"GRV-NOV-CAM-NEG-14":24900,"GRV-NOV-VES-NEG-15":24900,"GRV-NOV-REM-GCL-16":13000,"GRV-NOV-PAN-VIS-17":36900,"GRV-NOV-ACC-NEG-18":17300,"GRV-NOV-MUS-BOR-19":14100,"GRV-NOV-CHA-NBO-20":16200,"GRV-NOV-REM-EXT-21":15200,"GRV-NOV-REM-EXT-22":17300,"GRV-NOV-CAM-EXT-23":20600,"GRV-NOV-PAN-EXT-24":31500,"GRV-NOV-FAL-EXT-25":28200,"GRV-NOV-CHA-EXT-26":27100,"GRV-NOV-TOP-EXT-27":17300,"GRV-NOV-VES-EXT-28":23900,"GRV-NOV-VES-EXT-29":26000};
+const QUANTITY_DISCOUNT={version:1,tiers:[{minimum:3,percent:10},{minimum:6,percent:15},{minimum:10,percent:20}],quoteMinimum:20,eligiblePrices:ELIGIBLE_PRODUCTS};
+function approvedPrice(sku,p){return ELIGIBLE_PRODUCTS[sku.slice(0,-String(p.size).length-1)]===p.price;}
+export function discountPercent(quantity){return quantity>=20?0:quantity>=10?20:quantity>=6?15:quantity>=3?10:0}
 const money=x=>Number(x).toFixed(2);
 const now=()=>Math.floor(Date.now()/1000);
 const enc=new TextEncoder();
@@ -13,13 +19,18 @@ function mode(env){if(!env.CHECKOUT_DB||!env.MP_ACCESS_TOKEN||!env.MP_WEBHOOK_SE
 function authorized(request,env){const m=mode(env);if(m==='live')return true;return m==='test'&&request.headers.get('x-gravedad-test-key')===env.CHECKOUT_TEST_KEY}
 async function jsonBody(request){const ct=request.headers.get('content-type')||'';check(ct.includes('application/json'),415,'Formato inválido.');const text=await request.text();check(text.length<=16384,413,'Pedido demasiado grande.');let b;try{b=JSON.parse(text)}catch{throw new HttpError(400,'Pedido inválido.')}check(b&&typeof b==='object'&&!Array.isArray(b),400,'Pedido inválido.');return b}
 function clean(value,max,min=0){check(typeof value==='string',400,'Dato inválido.');const v=value.trim();check(v.length>=min&&v.length<=max,400,'Revisá tus datos.');return v}
-export function normalizeCart(input){
+export function normalizeCart(input,{applyDiscount=true}={}){
  check(Array.isArray(input)&&input.length>0&&input.length<=30,400,'La bolsa está vacía o tiene demasiadas variantes.');
  const m=new Map();
  for(const x of input){check(x&&typeof x==='object'&&typeof x.sku==='string'&&Object.hasOwn(catalog,x.sku)&&int(x.qty)&&x.qty>=1&&x.qty<=20,400,'Prenda, talle o cantidad no válida.');let n=(m.get(x.sku)||0)+x.qty;check(n<=20,400,'Cantidad no válida.');m.set(x.sku,n)}
- return [...m].sort(([a],[b])=>a.localeCompare(b)).map(([sku,qty])=>{const p=catalog[sku];return {sku,qty,price:p.price,title:p.name+' · '+p.color+' · '+p.size}});
+ const totalUnits=[...m.values()].reduce((sum,n)=>sum+n,0);
+ check(totalUnits<QUANTITY_DISCOUNT.quoteMinimum,409,'Para 20 prendas o más, solicitá una cotización mayorista por WhatsApp.');
+ const eligibleUnits=[...m].reduce((sum,[sku,n])=>sum+(approvedPrice(sku,catalog[sku])?n:0),0);
+ // Requests from a cached pre-discount storefront remain valid at list price.
+ const percent=applyDiscount?discountPercent(eligibleUnits):0;
+ return [...m].sort(([a],[b])=>a.localeCompare(b)).map(([sku,qty])=>{const p=catalog[sku];const price=approvedPrice(sku,p)?Math.round(p.price*(100-percent)/100):p.price;return {sku,qty,price,title:p.name+' · '+p.color+' · '+p.size}});
 }
-function inputOrder(b){check(uuid.test(b.requestId||''),400,'Solicitud inválida.');const items=normalizeCart(b.cart);let email=clean(b.email,200,3);check(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email),400,'Ingresá un correo válido.');let phone=clean(b.phone,30,6);check(/^[0-9+()\s-]+$/.test(phone),400,'Ingresá un teléfono válido.');return {requestId:b.requestId,items,name:clean(b.name,120,1),email,phone,deliveryCode:clean(b.deliveryCode,40,1),address:clean(b.address??'',250),zip:clean(b.zip??'',15),expectedTotal:b.expectedTotal}}
+function inputOrder(b){check(uuid.test(b.requestId||''),400,'Solicitud inválida.');const items=normalizeCart(b.cart,{applyDiscount:b.pricingVersion===QUANTITY_DISCOUNT.version});let email=clean(b.email,200,3);check(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email),400,'Ingresá un correo válido.');let phone=clean(b.phone,30,6);check(/^[0-9+()\s-]+$/.test(phone),400,'Ingresá un teléfono válido.');return {requestId:b.requestId,items,name:clean(b.name,120,1),email,phone,deliveryCode:clean(b.deliveryCode,40,1),address:clean(b.address??'',250),zip:clean(b.zip??'',15),expectedTotal:b.expectedTotal}}
 async function fingerprint(x){const val=JSON.stringify({items:x.items,name:x.name,email:x.email,phone:x.phone,deliveryCode:x.deliveryCode,address:x.address,zip:x.zip,expectedTotal:x.expectedTotal});return [...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(val)))].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function rows(db,sql,...args){return (await db.prepare(sql).bind(...args).all()).results||[]}
 async function first(db,sql,...args){return db.prepare(sql).bind(...args).first()}
@@ -101,7 +112,7 @@ export default {
   try{
    if(!pathname.startsWith(PREFIX+'/'))return env.ASSETS?env.ASSETS.fetch(req):response({error:'Not found'},404);
    if(pathname===PREFIX+'/config'&&req.method==='GET'){
-    const enabled=authorized(req,env);const delivery=enabled?await activeDelivery(env):[];const inventory=enabled?await rows(env.CHECKOUT_DB,'SELECT sku,available FROM inventory WHERE available>0'):[];return response({enabled:enabled&&delivery.length>0&&inventory.length>0,delivery,available:Object.fromEntries(inventory.filter(i=>Object.hasOwn(catalog,i.sku)).map(i=>[i.sku,i.available]))});
+    const enabled=authorized(req,env);const delivery=enabled?await activeDelivery(env):[];const inventory=enabled?await rows(env.CHECKOUT_DB,'SELECT sku,available FROM inventory WHERE available>0'):[];return response({enabled:enabled&&delivery.length>0&&inventory.length>0,delivery,quantityDiscount:enabled?QUANTITY_DISCOUNT:null,available:Object.fromEntries(inventory.filter(i=>Object.hasOwn(catalog,i.sku)).map(i=>[i.sku,i.available]))});
    }
    if(pathname===PREFIX+'/webhook'&&req.method==='POST')return await webhook(req,env);
    // Same-origin requests only, except signed Mercado Pago webhook.
