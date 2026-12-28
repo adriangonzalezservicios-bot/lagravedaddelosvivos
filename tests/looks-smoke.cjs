@@ -11,6 +11,7 @@ class El {
  replaceChildren(...els){this.children=els}
  setAttribute(k,v){this.attrs[k]=v}
  querySelectorAll(q){const all=this.children.flatMap(x=>[x,...x.querySelectorAll(q)]);return all.filter(x=>q==='select'?x.tag==='select':q==='[data-grv-line]'?x.dataset.grvLine:q==='[data-grv-audience]'?x.dataset.grvAudience:false)}
+ querySelector(q){return q.includes('data-grv-line')?this.querySelectorAll('[data-grv-line]').find(b=>b.dataset.grvLine==='summer'):null}
  focus(){} scrollIntoView(){} showModal(){this.open=true} close(){this.open=false}
 }
 const persistent={};

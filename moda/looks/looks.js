@@ -15,7 +15,7 @@
     const sizes = sizeOptions(id);
     return sizes.length === 1 ? sizes[0] : '';
   };
-  let looks = [], line = 'summer', audience = 'all', current = null;
+  let looks = [], line = root.querySelector('[data-grv-line][aria-pressed=true]')?.dataset.grvLine || 'after-dark', audience = 'all', current = null;
   let refreshOrder = () => {};
   function node(tag, text, className) {
     const el = document.createElement(tag);
