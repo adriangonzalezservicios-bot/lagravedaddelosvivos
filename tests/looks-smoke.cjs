@@ -63,9 +63,9 @@ function harness(){
    assert.equal(photos.length,1);
    assert.equal((markup.match(/class="grv-slide"/g)||[]).length,1);
    assert.equal(markup.includes('data-grv-step'),false);
-   if(p.photo){approved++;assert.match(p.photo,/^\/moda\/(?:prendas-kits\/prenda-|seleccion\/(?:white-|bikini-studio-))/);assert.ok(markup.includes(p.photo))}
+   if(p.photo){approved++;assert.match(p.photo,/^\/moda\/(?:prendas-kits\/prenda-|seleccion\/(?:white-|bikini-studio-|gravedad-studio-))/);assert.ok(markup.includes(p.photo))}
    else {pending++;assert.match(markup,/Foto en preparación/);assert.doesNotMatch(markup,/<img/)}
  }
- assert.equal(Object.keys(products).length,85);assert.equal(approved,81);assert.equal(pending,4);
- console.log('PASS: 85 products, 81 studio images, 4 pending images, no supplier links, 16 looks, filters, talles, cart and gallery markup.');
+ assert.equal(Object.keys(products).length,85);assert.equal(approved,85);assert.equal(pending,0);
+ console.log('PASS: 85 products, 85 studio images, no pending images, no supplier links, 16 looks, filters, talles, cart and gallery markup.');
 })().catch(e=>{console.error(e);process.exitCode=1});
