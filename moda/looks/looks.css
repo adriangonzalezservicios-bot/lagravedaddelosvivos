@@ -89,3 +89,6 @@ header nav .grv-looks-nav{white-space:nowrap}
 .grv-no-photo small{color:#aaa;letter-spacing:0;text-transform:none}
 .grv-image-note{color:#aaa;text-transform:none;letter-spacing:0;text-align:center}
 .look-photo-fallback{display:grid;align-content:center;text-align:center;font-size:11px;padding:8px;border:1px solid #444;border-radius:3px;color:#aaa;aspect-ratio:1}
+
+/* GRAVEDAD 26/27 */
+.grv-season-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}.grv-season-links a{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:18px 14px;background:#1c1c1c;border:1px solid #4a4a4a;color:#fff;text-decoration:none;border-left:3px solid #e32630;min-width:0}.grv-season-links a:hover{border-color:#e32630}.grv-season-links span{font-size:clamp(18px,3.1vw,35px);font-weight:850;letter-spacing:-.05em;line-height:1}.grv-season-links small{font-size:12px;color:#c9c9c9}.grv-editorial-slide{background:#252525!important}.grv-editorial-slide img{object-fit:contain}.grv-look-visual .grv-track:has(.grv-editorial-slide){aspect-ratio:3/4}.grv-look-content .grv-look-note{display:block;margin:4px 0}.grv-look-filters [role=group]{flex-wrap:wrap}@media(max-width:420px){.grv-season-links a{padding:12px 9px}.grv-season-links small{font-size:11px}}

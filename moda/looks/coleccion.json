@@ -1,18 +1,356 @@
 [
-  {"id":"ad-medianoche-m","name":"Medianoche","line":"after-dark","audience":"mujer","note":"Microtul y una mini engomada. Negro de pies a cabeza.","items":["GRV-KIT-REM-NEG-07","GRV-KIT-FAL-NEG-08","GRV-NOV-ACC-NEG-02"]},
-  {"id":"ad-medianoche-h","name":"Medianoche","line":"after-dark","audience":"hombre","note":"Cuello mao y pantalón chino negro. Sastrería sin rigidez.","items":["GRV-NOV-CAM-NEG-14","GRV-KIT-PAN-NEG-11"]},
-  {"id":"ad-distorsion-m","name":"Distorsión","line":"after-dark","audience":"mujer","note":"Body engomado, oxford negro y una cartera con tachas.","items":["GRV-NOV-TOP-NEG-08","GRV-KIT-PAN-NEG-14","GRV-NOV-ACC-NEG-10"]},
-  {"id":"ad-distorsion-h","name":"Distorsión","line":"after-dark","audience":"hombre","note":"Algodón lavado y denim grafito. Rock para la noche.","items":["GRV-NOV-REM-EXT-22","GRV-NOV-PAN-GRS-13"]},
-  {"id":"ad-eclipse-m","name":"Eclipse","line":"after-dark","audience":"mujer","note":"Vestido asimétrico negro con un accesorio compacto.","items":["GRV-NOV-VES-NEG-15","GRV-NOV-ACC-NEG-18"]},
-  {"id":"ad-eclipse-h","name":"Eclipse","line":"after-dark","audience":"hombre","note":"Camisa negra y bermuda baggy. Noche de verano.","items":["GRV-NOV-CAM-NEG-14","GRV-NOV-BER-NEG-01"]},
-  {"id":"dark-rebel","name":"Dark Rebel","line":"looks","audience":"mujer","note":"Microtul y engomado, con un acento rojo.","items":["GRV-KIT-REM-NEG-07","GRV-KIT-FAL-NEG-08","GRV-NOV-ACC-ROJ-07"]},
-  {"id":"callejon","name":"Callejón","line":"looks","audience":"unisex","note":"Silueta oversize, cargo y tonos carbón.","items":["GRV-NOV-REM-EXT-22","GRV-KIT-PAN-NEG-03"]},
-  {"id":"distorsion","name":"Distorsión","line":"looks","audience":"mujer","note":"Top asimétrico con puntilla y mini de denim oscuro.","items":["GRV-NOV-TOP-EXT-27","GRV-NOV-FAL-EXT-25"]},
-  {"id":"underground","name":"Underground","line":"looks","audience":"mujer","note":"Baby tee negra, jean wide leg y mini bag.","items":["GRV-NOV-REM-VER-41","GRV-NOV-PAN-NEG-04","GRV-NOV-ACC-NEG-18"]},
-  {"id":"ruido","name":"Ruido","line":"looks","audience":"mujer","note":"Chaleco denim, top morley y short negro.","items":["GRV-NOV-CHA-EXT-26","GRV-KIT-TOP-NEG-06","GRV-NOV-BER-NEG-11"]},
-  {"id":"piso-07","name":"Piso 07","line":"looks","audience":"unisex","note":"Remera boxy 07 y jean gris nevado.","items":["GRV-NOV-REM-VER-39","GRV-NOV-PAN-GRS-13"]},
-  {"id":"frecuencia","name":"Frecuencia","line":"looks","audience":"unisex","note":"Camisa rayada de lino, top negro y bermuda grafito.","items":["GRV-NOV-CAM-EXT-23","GRV-KIT-MUS-NEG-10","GRV-NOV-BER-VER-54"]},
-  {"id":"industrial","name":"Industrial","line":"looks","audience":"unisex","note":"Musculosa lisa y cargo negro de líneas utilitarias.","items":["GRV-KIT-MUS-NEG-10","GRV-KIT-PAN-NEG-03","GRV-NOV-ACC-NEG-06"]},
-  {"id":"eclipse","name":"Eclipse","line":"looks","audience":"mujer","note":"Vestido asimétrico y bandolera con tachas.","items":["GRV-NOV-VES-NEG-15","GRV-NOV-ACC-NEG-10"]},
-  {"id":"sin-limites","name":"Sin límites","line":"looks","audience":"mujer","note":"Top curvy bordó y jean de corte amplio.","items":["GRV-NOV-TOP-EXT-30","GRV-NOV-PAN-NEG-04"]}
+  {
+    "id": "ad-medianoche-m",
+    "name": "Medianoche",
+    "line": "after-dark",
+    "audience": "mujer",
+    "note": "Microtul y una mini engomada. Negro de pies a cabeza.",
+    "items": [
+      "GRV-KIT-REM-NEG-07",
+      "GRV-KIT-FAL-NEG-08",
+      "GRV-NOV-ACC-NEG-02"
+    ]
+  },
+  {
+    "id": "ad-medianoche-h",
+    "name": "Medianoche",
+    "line": "after-dark",
+    "audience": "hombre",
+    "note": "Cuello mao y pantalón chino negro. Sastrería sin rigidez.",
+    "items": [
+      "GRV-NOV-CAM-NEG-14",
+      "GRV-KIT-PAN-NEG-11"
+    ]
+  },
+  {
+    "id": "ad-distorsion-m",
+    "name": "Distorsión",
+    "line": "after-dark",
+    "audience": "mujer",
+    "note": "Body engomado, oxford negro y una cartera con tachas.",
+    "items": [
+      "GRV-NOV-TOP-NEG-08",
+      "GRV-KIT-PAN-NEG-14",
+      "GRV-NOV-ACC-NEG-10"
+    ]
+  },
+  {
+    "id": "ad-distorsion-h",
+    "name": "Distorsión",
+    "line": "after-dark",
+    "audience": "hombre",
+    "note": "Algodón lavado y denim grafito. Rock para la noche.",
+    "items": [
+      "GRV-NOV-REM-EXT-22",
+      "GRV-NOV-PAN-GRS-13"
+    ]
+  },
+  {
+    "id": "ad-eclipse-m",
+    "name": "Eclipse",
+    "line": "after-dark",
+    "audience": "mujer",
+    "note": "Vestido asimétrico negro con un accesorio compacto.",
+    "items": [
+      "GRV-NOV-VES-NEG-15",
+      "GRV-NOV-ACC-NEG-18"
+    ]
+  },
+  {
+    "id": "ad-eclipse-h",
+    "name": "Eclipse",
+    "line": "after-dark",
+    "audience": "hombre",
+    "note": "Camisa negra y bermuda baggy. Noche de verano.",
+    "items": [
+      "GRV-NOV-CAM-NEG-14",
+      "GRV-NOV-BER-NEG-01"
+    ]
+  },
+  {
+    "id": "dark-rebel",
+    "name": "Dark Rebel",
+    "line": "looks",
+    "audience": "mujer",
+    "note": "Microtul y engomado, con un acento rojo.",
+    "items": [
+      "GRV-KIT-REM-NEG-07",
+      "GRV-KIT-FAL-NEG-08",
+      "GRV-NOV-ACC-ROJ-07"
+    ]
+  },
+  {
+    "id": "callejon",
+    "name": "Callejón",
+    "line": "looks",
+    "audience": "unisex",
+    "note": "Silueta oversize, cargo y tonos carbón.",
+    "items": [
+      "GRV-NOV-REM-EXT-22",
+      "GRV-KIT-PAN-NEG-03"
+    ]
+  },
+  {
+    "id": "distorsion",
+    "name": "Distorsión",
+    "line": "looks",
+    "audience": "mujer",
+    "note": "Top asimétrico con puntilla y mini de denim oscuro.",
+    "items": [
+      "GRV-NOV-TOP-EXT-27",
+      "GRV-NOV-FAL-EXT-25"
+    ]
+  },
+  {
+    "id": "underground",
+    "name": "Underground",
+    "line": "looks",
+    "audience": "mujer",
+    "note": "Baby tee negra, jean wide leg y mini bag.",
+    "items": [
+      "GRV-NOV-REM-VER-41",
+      "GRV-NOV-PAN-NEG-04",
+      "GRV-NOV-ACC-NEG-18"
+    ]
+  },
+  {
+    "id": "ruido",
+    "name": "Ruido",
+    "line": "looks",
+    "audience": "mujer",
+    "note": "Chaleco denim, top morley y short negro.",
+    "items": [
+      "GRV-NOV-CHA-EXT-26",
+      "GRV-KIT-TOP-NEG-06",
+      "GRV-NOV-BER-NEG-11"
+    ]
+  },
+  {
+    "id": "piso-07",
+    "name": "Piso 07",
+    "line": "looks",
+    "audience": "unisex",
+    "note": "Remera boxy 07 y jean gris nevado.",
+    "items": [
+      "GRV-NOV-REM-VER-39",
+      "GRV-NOV-PAN-GRS-13"
+    ]
+  },
+  {
+    "id": "frecuencia",
+    "name": "Frecuencia",
+    "line": "looks",
+    "audience": "unisex",
+    "note": "Camisa rayada de lino, top negro y bermuda grafito.",
+    "items": [
+      "GRV-NOV-CAM-EXT-23",
+      "GRV-KIT-MUS-NEG-10",
+      "GRV-NOV-BER-VER-54"
+    ]
+  },
+  {
+    "id": "industrial",
+    "name": "Industrial",
+    "line": "looks",
+    "audience": "unisex",
+    "note": "Musculosa lisa y cargo negro de líneas utilitarias.",
+    "items": [
+      "GRV-KIT-MUS-NEG-10",
+      "GRV-KIT-PAN-NEG-03",
+      "GRV-NOV-ACC-NEG-06"
+    ]
+  },
+  {
+    "id": "eclipse",
+    "name": "Eclipse",
+    "line": "looks",
+    "audience": "mujer",
+    "note": "Vestido asimétrico y bandolera con tachas.",
+    "items": [
+      "GRV-NOV-VES-NEG-15",
+      "GRV-NOV-ACC-NEG-10"
+    ]
+  },
+  {
+    "id": "sin-limites",
+    "name": "Sin límites",
+    "line": "looks",
+    "audience": "mujer",
+    "note": "Top curvy bordó y jean de corte amplio.",
+    "items": [
+      "GRV-NOV-TOP-EXT-30",
+      "GRV-NOV-PAN-NEG-04"
+    ]
+  },
+  {
+    "id": "bs-asfalto-m",
+    "name": "Asfalto",
+    "line": "summer",
+    "audience": "mujer",
+    "cover": "/moda/temporada/verano-mujer-1.webp",
+    "note": "Negro esencial: top y short de jean. El pañuelo es una sugerencia de estilo.",
+    "items": [
+      "GRV-KIT-TOP-NEG-06",
+      "GRV-NOV-BER-NEG-11"
+    ],
+    "accessory": "/moda/temporada/producto-panuelo.webp"
+  },
+  {
+    "id": "bs-ruido-m",
+    "name": "Ruido de verano",
+    "line": "summer",
+    "audience": "mujer",
+    "cover": "/moda/temporada/verano-mujer-2.webp",
+    "note": "Encaje oscuro y short de jean, del día a la noche.",
+    "items": [
+      "GRV-KIT-TOP-NEG-12",
+      "GRV-NOV-BER-NEG-11"
+    ]
+  },
+  {
+    "id": "bs-noir-m",
+    "name": "Noir",
+    "line": "summer",
+    "audience": "mujer",
+    "cover": "/moda/temporada/verano-mujer-3.webp",
+    "note": "Chaleco sastrero y short negro para salir al atardecer.",
+    "items": [
+      "GRV-NOV-CHA-NBO-20",
+      "GRV-NOV-BER-NEG-11"
+    ]
+  },
+  {
+    "id": "bs-noche-m",
+    "name": "Noche de calor",
+    "line": "summer",
+    "audience": "mujer",
+    "cover": "/moda/temporada/verano-mujer-4.webp",
+    "note": "Top oscuro y mini engomada, con actitud nocturna.",
+    "items": [
+      "GRV-KIT-TOP-NEG-06",
+      "GRV-KIT-FAL-NEG-08"
+    ]
+  },
+  {
+    "id": "bs-asfalto-h",
+    "name": "Asfalto",
+    "line": "summer",
+    "audience": "hombre",
+    "cover": "/moda/temporada/verano-hombre-1.webp",
+    "note": "Musculosa negra y bermuda cargo amplia.",
+    "items": [
+      "GRV-KIT-MUS-NEG-10",
+      "GRV-NOV-BER-NEG-01"
+    ]
+  },
+  {
+    "id": "bs-frecuencia-h",
+    "name": "Frecuencia",
+    "line": "summer",
+    "audience": "hombre",
+    "cover": "/moda/temporada/verano-hombre-2.webp",
+    "note": "Remera gráfica boxy y bermuda baggy grafito. El pañuelo es una sugerencia de estilo.",
+    "items": [
+      "GRV-NOV-REM-VER-35",
+      "GRV-NOV-BER-VER-54"
+    ],
+    "accessory": "/moda/temporada/producto-panuelo.webp"
+  },
+  {
+    "id": "bs-trama-h",
+    "name": "Trama",
+    "line": "summer",
+    "audience": "hombre",
+    "cover": "/moda/temporada/verano-hombre-3.webp",
+    "note": "Textura calada, bermuda negra y silueta relajada.",
+    "items": [
+      "GRV-VER-CAM-NEG-01",
+      "GRV-NOV-BER-NEG-01"
+    ]
+  },
+  {
+    "id": "bs-medianoche-h",
+    "name": "Medianoche",
+    "line": "summer",
+    "audience": "hombre",
+    "cover": "/moda/temporada/verano-hombre-4.webp",
+    "note": "Camisa negra y pantalón chino. Sastrería nocturna sin rigidez.",
+    "items": [
+      "GRV-NOV-CAM-NEG-14",
+      "GRV-KIT-PAN-NEG-11"
+    ]
+  },
+  {
+    "id": "bt-marea-m",
+    "name": "Marea Negra",
+    "line": "beach",
+    "audience": "mujer",
+    "cover": "/moda/temporada/playa-mujer-1.webp",
+    "note": "Bikini negro. Combiná con un pañuelo a cuadros como accesorio de inspiración.",
+    "items": [
+      "GRV-NOV-MAL-VER-62"
+    ],
+    "accessory": "/moda/temporada/producto-panuelo.webp"
+  },
+  {
+    "id": "bt-eclipse-m",
+    "name": "Eclipse",
+    "line": "beach",
+    "audience": "mujer",
+    "cover": "/moda/temporada/playa-mujer-2.webp",
+    "note": "Malla enteriza y salida calada negra.",
+    "items": [
+      "GRV-NOV-MAL-VER-64",
+      "GRV-PLA-VES-NEG-03"
+    ]
+  },
+  {
+    "id": "bt-sal-m",
+    "name": "Sal",
+    "line": "beach",
+    "audience": "mujer",
+    "cover": "/moda/temporada/playa-mujer-3.webp",
+    "note": "Bikini negro, camisa clara oversize y short de jean. Para el parador.",
+    "items": [
+      "GRV-NOV-MAL-VER-62",
+      "GRV-KIT-CAM-BLA-09",
+      "GRV-NOV-BER-NEG-11"
+    ]
+  },
+  {
+    "id": "bt-marea-h",
+    "name": "Marea Negra",
+    "line": "beach",
+    "audience": "hombre",
+    "cover": "/moda/temporada/playa-hombre-1.webp",
+    "note": "Short de baño negro con musculosa lisa.",
+    "items": [
+      "GRV-PLA-MAL-NEG-01",
+      "GRV-KIT-MUS-NEG-10"
+    ]
+  },
+  {
+    "id": "bt-rompiente-h",
+    "name": "Rompiente",
+    "line": "beach",
+    "audience": "hombre",
+    "cover": "/moda/temporada/playa-hombre-2.webp",
+    "note": "Short de baño grafito y camisa calada negra.",
+    "items": [
+      "GRV-PLA-MAL-GRS-02",
+      "GRV-VER-CAM-NEG-01"
+    ],
+    "accessory": "/moda/temporada/producto-panuelo.webp"
+  },
+  {
+    "id": "bt-costa-h",
+    "name": "Costa",
+    "line": "beach",
+    "audience": "hombre",
+    "cover": "/moda/temporada/playa-hombre-3.webp",
+    "note": "Camisa y bermuda de lino negro: del mar al atardecer.",
+    "items": [
+      "GRV-PLA-SET-NEG-04"
+    ]
+  }
 ]

@@ -16,26 +16,34 @@ class El {
 const persistent={};
 function harness(){
  const nodes=Object.fromEntries(['grv-looks','grv-look-grid','grv-look-count','lookOrder','detail'].map(k=>[k,new El()]));
- for(const v of ['all','looks','after-dark']){const b=new El('button');b.dataset.grvLine=v;nodes['grv-looks'].append(b)}
+ for(const v of ['all','looks','after-dark','summer','beach']){const b=new El('button');b.dataset.grvLine=v;nodes['grv-looks'].append(b)}
  for(const v of ['all','mujer','hombre','unisex']){const b=new El('button');b.dataset.grvAudience=v;nodes['grv-looks'].append(b)}
  const stock={};for(const [id,p] of Object.entries(products))if(!p.hold)for(const [size,n] of Object.entries(p.sizes))stock[id+'-'+size]={max:n===null?Number.MAX_SAFE_INTEGER:n};
  const order={},storage={getItem:k=>persistent[k]||null,setItem:(k,v)=>persistent[k]=v};
  let renders=0,bagOpened=false;
- const ctx={products,stock,order,grvCarousel:(slides,label)=>JSON.stringify({slides,label}),directConfig:{enabled:false,available:{}},directBusy:false,money:n=>'$'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),sizeLabel:s=>s==='TU'?'Talle único':s==='CONSULTAR'?'A consultar':s,document:{getElementById:id=>nodes[id],createElement:tag=>new El(tag),addEventListener(){}},Element:El,localStorage:storage,location:{origin:'https://test.invalid',pathname:'/',search:'',hash:''},history:{replaceState(){}},matchMedia:()=>({matches:true}),URL,URLSearchParams,fetch:async()=>({ok:true,json:async()=>looks}),render:()=>renders++,bag:{showModal:()=>bagOpened=true},window:{addEventListener(){}},console};
+ const ctx={products,stock,order,grvCarousel:(slides,label)=>JSON.stringify({slides,label}),directConfig:{enabled:false,available:{}},directBusy:false,money:n=>'$'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),sizeLabel:s=>s==='TU'?'Talle único':s==='CONSULTAR'?'A consultar':s,document:{getElementById:id=>nodes[id],createElement:tag=>new El(tag),querySelectorAll:()=>[],addEventListener(){}},Element:El,localStorage:storage,location:{origin:'https://test.invalid',pathname:'/',search:'',hash:''},history:{replaceState(){}},matchMedia:()=>({matches:true}),URL,URLSearchParams,fetch:async()=>({ok:true,json:async()=>looks}),render:()=>renders++,bag:{showModal:()=>bagOpened=true},window:{addEventListener(){}},console};
  vm.createContext(ctx);vm.runInContext(source,ctx);
  return {nodes,ctx,renders:()=>renders,bagOpened:()=>bagOpened};
 }
 (async()=>{
- assert.equal(looks.length,16);
+ assert.equal(looks.length,30);assert.equal(looks.filter(l=>l.line==='summer').length,8);assert.equal(looks.filter(l=>l.line==='beach').length,6);
  assert.equal(looks.filter(l=>l.line==='after-dark'&&l.audience==='mujer').length,3);
  assert.equal(looks.filter(l=>l.line==='after-dark'&&l.audience==='hombre').length,3);
  assert.ok(looks.every(l=>l.items.every(k=>products[k])));
+ assert.ok(looks.filter(l=>l.cover).every(l=>fs.existsSync(l.cover.slice(1))));
+ assert.ok(Object.values(products).filter(p=>p.collection==='Temporada 26/27').every(p=>p.hold&&!p.direct&&fs.existsSync(p.photo.slice(1))));
  const h=harness();await new Promise(setImmediate);
  const n=h.nodes, cards=()=>n['grv-look-grid'].children;
- assert.equal(cards().length,6);
+ assert.equal(cards().length,8);
+ n['grv-looks'].querySelectorAll('[data-grv-line]').find(b=>b.dataset.grvLine==='beach').onclick();assert.equal(cards().length,6);
+ assert.ok(JSON.parse(cards()[0].children[0].innerHTML).slides[0].cover);
+ n['grv-looks'].querySelectorAll('[data-grv-audience]').find(b=>b.dataset.grvAudience==='hombre').onclick();assert.equal(cards().length,3);
+ cards()[0].children[1].children.find(x=>x.tag==='button').onclick();assert.equal(n.lookOrder.children[5].disabled,true);assert.match(n.lookOrder.children[6].href,/wa\.me/);n.lookOrder.close();
+ n['grv-looks'].querySelectorAll('[data-grv-audience]').find(b=>b.dataset.grvAudience==='all').onclick();
+ n['grv-looks'].querySelectorAll('[data-grv-line]').find(b=>b.dataset.grvLine==='after-dark').onclick();assert.equal(cards().length,6);
  n['grv-looks'].querySelectorAll('[data-grv-audience]').find(b=>b.dataset.grvAudience==='hombre').onclick();assert.equal(cards().length,3);
  n['grv-looks'].querySelectorAll('[data-grv-audience]').find(b=>b.dataset.grvAudience==='all').onclick();
- n['grv-looks'].querySelectorAll('[data-grv-line]').find(b=>b.dataset.grvLine==='all').onclick();assert.equal(cards().length,16);
+ n['grv-looks'].querySelectorAll('[data-grv-line]').find(b=>b.dataset.grvLine==='all').onclick();assert.equal(cards().length,30);
  const choose=index=>cards()[index].children[1].children.find(x=>x.tag==='button').onclick();
  choose(0);
  const modal=n.lookOrder;
@@ -63,9 +71,9 @@ function harness(){
    assert.equal(photos.length,1);
    assert.equal((markup.match(/class="grv-slide"/g)||[]).length,1);
    assert.equal(markup.includes('data-grv-step'),false);
-   if(p.photo){approved++;assert.match(p.photo,/^\/moda\/(?:prendas-kits\/prenda-|seleccion\/(?:white-|bikini-studio-|gravedad-studio-))/);assert.ok(markup.includes(p.photo))}
+   if(p.photo){approved++;assert.match(p.photo,/^\/moda\/(?:prendas-kits\/prenda-|seleccion\/(?:white-|bikini-studio-|gravedad-studio-)|temporada\/producto-)/);assert.ok(markup.includes(p.photo))}
    else {pending++;assert.match(markup,/Foto en preparación/);assert.doesNotMatch(markup,/<img/)}
  }
- assert.equal(Object.keys(products).length,85);assert.equal(approved,85);assert.equal(pending,0);
- console.log('PASS: 85 products, 85 studio images, no pending images, no supplier links, 16 looks, filters, talles, cart and gallery markup.');
+ assert.equal(Object.keys(products).length,90);assert.equal(approved,90);assert.equal(pending,0);
+ console.log('PASS: 90 products, 90 studio images, no pending images, no supplier links, 30 looks, filters, talles, cart and gallery markup.');
 })().catch(e=>{console.error(e);process.exitCode=1});

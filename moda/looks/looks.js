@@ -8,13 +8,14 @@
   const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const valid = (id) => typeof id === 'string' && own(products, id) && products[id].sizes;
   const names = {mujer:'Mujer',hombre:'Hombre',unisex:'Unisex'};
+  const lines = {'after-dark':'After Dark',looks:'GRAVEDAD Looks',summer:'Black Summer',beach:'Black Tide'};
   const priceFor = (id) => Number(products[id].price);
   const sizeOptions = (id) => Object.keys(products[id].sizes);
   const defaultSize = (id) => {
     const sizes = sizeOptions(id);
     return sizes.length === 1 ? sizes[0] : '';
   };
-  let looks = [], line = 'after-dark', audience = 'all', current = null;
+  let looks = [], line = 'summer', audience = 'all', current = null;
   let refreshOrder = () => {};
   function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -76,7 +77,7 @@
       info.append(label,availability);row.append(photo(piece.id),info);rows.append(row);
     }
     const total=selections.reduce((sum,p)=>sum+priceFor(p.id),0);
-    const totalEl=node('div',null,'grv-look-total');totalEl.append(node('small','Total de prendas'),node('strong',money(total)));
+    const totalEl=node('div',null,'grv-look-total');totalEl.append(node('small',look.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'))?'Total estimado':'Total de prendas'),node('strong',money(total)));
     const msg=node('p',null,'grv-order-msg');msg.setAttribute('role','status');
     const buy=button('Agregar conjunto a la bolsa',()=>{
       if(directBusy)return;
@@ -95,10 +96,10 @@
       const unavailable=selections.some(({id,size})=>!size||!stock[id+'-'+size]||(order[id+'-'+size]||0)>=stock[id+'-'+size].max);
       buy.disabled=hold||unavailable||directBusy;
       buy.textContent=hold?'Conjunto a consultar':'Agregar conjunto a la bolsa';
-      consult.href='https://wa.me/5491133672920?text='+encodeURIComponent('Hola GRAVEDAD, quiero consultar por el conjunto '+look.name+':\n'+selections.map(({id,size})=>products[id].name+' · '+(size?sizeLabel(size):'talle a elegir')+' · '+money(priceFor(id))).join('\n')+'\nTotal: '+money(total)+' (sin envío).');
+      consult.href='https://wa.me/5491133672920?text='+encodeURIComponent('Hola GRAVEDAD, quiero consultar por el conjunto '+look.name+':\n'+selections.map(({id,size})=>products[id].name+' · '+(size?sizeLabel(size):'talle a elegir')+' · '+money(priceFor(id))).join('\n')+'\n'+(look.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'))?'Total estimado: ':'Total: ')+money(total)+' (sin envío).');
       msg.textContent=hold?'Alguna prenda requiere confirmar disponibilidad. Consultanos por el conjunto.':unavailable?'Elegí los talles disponibles.':'El envío se calcula al pedir.';
     };
-    modal.append(heading,node('p',names[look.audience]+' · '+(look.line==='after-dark'?'After Dark':'GRAVEDAD Looks')),rows,totalEl,msg,buy,consult);
+    modal.append(heading,node('p',names[look.audience]+' · '+lines[look.line]),rows,totalEl,msg,buy,consult);
     refreshOrder();if(!modal.open)modal.showModal();
   }
   window.addEventListener('grv-stock-ready',()=>{if(modal.open&&current)refreshOrder()});
@@ -130,9 +131,12 @@
     for (const l of visible) {
       const card = node('article',null,'grv-look-card');
       const visual = node('div',null,'grv-look-visual');
-      visual.innerHTML=grvCarousel(l.items.map(id=>({src:products[id].photo,alt:products[id].name+' · '+products[id].color,id,label:products[id].name})),'Fotos de '+l.name);
+      const slides=l.items.map(id=>({src:products[id].photo,alt:products[id].name+' · '+products[id].color,id,label:products[id].name}));
+      if(l.cover)slides.unshift({src:l.cover,alt:'Imagen de inspiración: '+l.name,cover:true});
+      if(l.accessory)slides.push({src:l.accessory,alt:'Accesorio de inspiración: pañuelo a cuadros, no incluido',cover:true});
+      visual.innerHTML=grvCarousel(slides,'Fotos de '+l.name);
       const copy = node('div',null,'grv-look-content');
-      copy.append(node('small',(l.line==='after-dark'?'After Dark':'GRAVEDAD Looks')+' · '+names[l.audience],'grv-look-label'),node('h3',l.name),node('p',l.note));
+      copy.append(node('small',lines[l.line]+' · '+names[l.audience],'grv-look-label'),node('h3',l.name),node('p',l.note));
       const list=node('ul');
       for (const id of l.items) {
         const li=node('li');
@@ -141,17 +145,23 @@
       }
       const total=node('div',null,'grv-look-total');
       total.append(node('small','Conjunto'),node('strong',money(l.items.reduce((s,id)=>s+priceFor(id),0))));
-      copy.append(list,total,button('Comprar conjunto',()=>chooseLook(l),'cta'),node('p',l.items.some(id=>products[id].hold)?'Incluye prendas a consultar.':'Disponibilidad a confirmar.','grv-look-note'));
+      const pending=l.items.some(id=>products[id].hold);
+      const estimate=l.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'));
+      if(estimate)total.children[0].textContent='Total estimado';
+      if(l.cover)copy.append(node('small','Imagen de inspiración. Incluye solo las prendas listadas.','grv-look-note'));
+      copy.append(list,total,button(pending?'Consultar conjunto':'Comprar conjunto',()=>chooseLook(l),'cta'),node('p',estimate?'Precio estimado · disponibilidad a confirmar.':pending?'Incluye prendas a consultar.':'Disponibilidad a confirmar.','grv-look-note'));
       card.append(visual,copy); $('grv-look-grid').append(card);
     }
     if (!visible.length) $('grv-look-grid').append(node('p','No hay conjuntos en esta selección.'));
   }
-  for (const b of root.querySelectorAll('[data-grv-line]')) b.onclick=()=>{line=b.dataset.grvLine;root.querySelectorAll('[data-grv-line]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawLooks()};
+  function pickLine(next){line=next;root.querySelectorAll('[data-grv-line]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.grvLine===next)));drawLooks()}
+  for (const b of root.querySelectorAll('[data-grv-line]')) b.onclick=()=>pickLine(b.dataset.grvLine);
+  for (const a of document.querySelectorAll('[data-grv-jump]')) a.addEventListener('click',()=>{audience='all';root.querySelectorAll('[data-grv-audience]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.grvAudience==='all')));pickLine(a.dataset.grvJump)});
   for (const b of root.querySelectorAll('[data-grv-audience]')) b.onclick=()=>{audience=b.dataset.grvAudience;root.querySelectorAll('[data-grv-audience]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawLooks()};
   fetch('/moda/looks/coleccion.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('No se cargaron los conjuntos');return r.json()}).then(data=>{
     if (!Array.isArray(data)) throw Error('Colección inválida');
     const seen=new Set();
-    looks=data.filter(l=>l&&typeof l.id==='string'&&!seen.has(l.id)&&(seen.add(l.id),true)&&typeof l.name==='string'&&typeof l.note==='string'&&['looks','after-dark'].includes(l.line)&&own(names,l.audience)&&Array.isArray(l.items)&&l.items.length>=2&&l.items.length<=3&&new Set(l.items).size===l.items.length&&l.items.every(valid));
+    looks=data.filter(l=>l&&typeof l.id==='string'&&!seen.has(l.id)&&(seen.add(l.id),true)&&typeof l.name==='string'&&typeof l.note==='string'&&own(lines,l.line)&&own(names,l.audience)&&Array.isArray(l.items)&&l.items.length>=1&&l.items.length<=3&&new Set(l.items).size===l.items.length&&l.items.every(valid));
     drawLooks();
     const chosen=looks.find(l=>l.id===new URLSearchParams(location.search).get('look'));
     if(chosen)chooseLook(chosen);
