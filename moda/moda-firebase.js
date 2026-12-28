@@ -221,6 +221,8 @@ window.gravedadModa = {
   loadImage,
 };
 
+window.dispatchEvent(new Event('grv-analytics-ready'));
+
 // Hydrate catalog overrides from Firestore once ready
 loadCatalog().then((rows) => {
   if (Array.isArray(rows) && typeof window.onGravedadCatalogUpdate === 'function') {
@@ -228,14 +230,24 @@ loadCatalog().then((rows) => {
   }
 });
 
+// Use the existing session and event schema. Never store the visitor's URL or click ID.
+const igEntry = (() => {
+  const source = new URLSearchParams(location.search).get('utm_source') || '';
+  if (/^(instagram|ig)$/i.test(source)) return true;
+  try { return /(^|\.)instagram\.com$/i.test(new URL(document.referrer).hostname); }
+  catch { return false; }
+})();
+const entryLabel = igEntry ? 'Instagram · GRAVEDAD' : 'GRAVEDAD • Drop 01';
+const visitKey = igEntry ? MODA_PV_KEY + '-instagram' : MODA_PV_KEY;
 // Track storefront page view once per session
 try {
-  if (!sessionStorage.getItem(MODA_PV_KEY)) {
+  if (!sessionStorage.getItem(visitKey)) {
+    sessionStorage.setItem(visitKey, '1');
     sessionStorage.setItem(MODA_PV_KEY, '1');
-    track('moda_view', 'moda', 'GRAVEDAD • Drop 01');
+    track('moda_view', 'moda', entryLabel);
   }
 } catch {
-  track('moda_view', 'moda', 'GRAVEDAD • Drop 01');
+  track('moda_view', 'moda', entryLabel);
 }
 
 // Track clicks to Probador and WhatsApp links across /moda/

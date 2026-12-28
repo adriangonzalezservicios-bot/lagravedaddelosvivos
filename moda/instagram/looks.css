@@ -1,0 +1,33 @@
+.gr-brand,.ig-account,.ig-tools,.ig-head {display:flex;align-items:center}
+.gr-brand{gap:8px;white-space:nowrap}
+.gr-brand img,.ig-account img{border-radius:50%}
+.ig-nav{display:flex;align-items:center;gap:5px}
+.ig-nav svg{width:18px;height:18px}
+#instagram{scroll-margin-top:68px;padding:12px 0 10px}
+.ig-head{justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ig-head h2{font-size:clamp(28px,3.5vw,55px);letter-spacing:-.06em;line-height:1.1;margin:0}
+.ig-account{gap:8px;font-size:14px;font-weight:650}
+.ig-account:hover,.ig-nav:hover{color:#ff6969}
+.ig-tools{gap:18px}
+.ig-tools button{width:38px;height:38px;padding:0;font-size:20px}
+.ig-pager{display:flex;gap:6px}
+.ig-strip{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 60px)/6);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#6b6b6b #191919;margin-top:20px;padding-bottom:8px}
+.ig-look{scroll-snap-align:start;min-width:0}
+.ig-cover{display:block;position:relative;overflow:hidden;border-radius:5px;aspect-ratio:480/686;background:#242424;color:#fff}
+.ig-cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.ig-cover:hover img{transform:scale(1.04)}
+.ig-cover span{display:flex;gap:6px;align-items:center;position:absolute;top:10px;right:10px;background:#111c;border:1px solid #ffffff55;border-radius:30px;font-size:11px;padding:5px 10px}
+.ig-cover strong{position:absolute;inset:auto 0 0;padding:44px 11px 12px;background:linear-gradient(transparent,#050505e8);font-size:clamp(17px,1.45vw,26px);letter-spacing:-.04em;line-height:1.1}
+.ig-buy{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid #393939;min-height:80px;padding:9px 2px;font-size:13px;line-height:1.25}
+.ig-buy b{display:block;letter-spacing:0;margin-top:5px}
+.ig-buy i{color:#ff5a5a;font-size:17px;font-style:normal}
+.ig-buy:hover span{text-decoration:underline;text-underline-offset:3px}
+#instagram a:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.ig-copy{font-size:13px;margin-top:8px}
+@media(min-width:1140px){.ig-pager{display:none}}
+@media(max-width:1139px){.ig-strip{grid-auto-columns:calc((100% - 36px)/4)}.ig-nav span{display:none}}
+@media(max-width:860px){.ig-strip{grid-auto-columns:calc((100% - 24px)/3)}}
+@media(max-width:640px){.ig-strip{grid-auto-columns:calc((100% - 12px)/2);margin-top:12px}.ig-tools{width:100%;justify-content:space-between}.ig-head{gap:10px}#instagram p{font-size:14px}.ig-buy{min-height:87px}.ig-cover span{top:7px;right:7px}.gr-brand{gap:4px}.gr-brand img{width:24px;height:24px}.ig-nav{min-height:32px}}
+@media(max-width:450px){header{gap:5px}header nav{gap:7px}.gr-brand{font-size:13px}.gr-brand img{width:20px;height:20px}}
+@media(max-width:370px){.gr-brand img{display:none}header nav{gap:5px}.ig-buy{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.ig-cover img{transition:none}html{scroll-behavior:auto}}

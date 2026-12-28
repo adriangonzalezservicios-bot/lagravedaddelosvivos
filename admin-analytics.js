@@ -1778,6 +1778,9 @@ function computeModaStats() {
   const trafficByDay = {};
   const viewedProducts = {};
   const modaSessions = new Set();
+  const instagramVisits = new Set(analyticsRows
+    .filter(r => r.eventType === 'moda_view' && r.label === 'Instagram · GRAVEDAD' && r.sessionId)
+    .map(r => r.sessionId));
 
   for (const r of analyticsRows) {
     if (!modaEventTypes.has(r.eventType)) continue;
@@ -1827,6 +1830,7 @@ function computeModaStats() {
     modaViews: counts.moda_view,
     probadorViews: counts.probador_view,
     modaUniqueSessions: modaSessions.size,
+    instagramSessions: instagramVisits.size,
     last7DaysTraffic,
     last7DaysSales,
     topViewed,
@@ -2661,6 +2665,7 @@ function renderModaTab() {
 
     const funnelItems = [
       ['Visitas a Moda', ms.counts.moda_view],
+      ['Sesiones desde Instagram', ms.instagramSessions],
       ['Visitas al Probador', ms.counts.probador_view],
       ['Prendas abiertas', ms.counts.moda_product_open],
       ['Agregadas a la bolsa', ms.counts.moda_add_bag],

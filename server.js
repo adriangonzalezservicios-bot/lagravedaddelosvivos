@@ -1,4 +1,5 @@
 import express from 'express';
+import { catalogHandler } from './catalogo-meta.js';
 import fs from 'fs';
 import path from 'path';
 import { Readable } from 'stream';
@@ -143,6 +144,10 @@ app.get('/drive-uploader.js', (_req, res) => {
 app.get('/admin-analytics.js', (_req, res) => {
   res.sendFile(path.join(__dirname, 'admin-analytics.js'));
 });
+
+app.get('/catalogo-meta.csv', catalogHandler(() =>
+  fs.promises.readFile(path.join(__dirname, 'index.html'), 'utf8')
+));
 
 app.get('/robots.txt', (_req, res) => {
   res.type('text/plain').sendFile(path.join(__dirname, 'robots.txt'));
