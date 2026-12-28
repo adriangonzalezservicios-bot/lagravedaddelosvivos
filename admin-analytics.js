@@ -3802,7 +3802,6 @@ function render() {
       el('p', {className:'admin-muted', textContent:'Los conjuntos usan los SKU y precios de la tienda. Administrá precios y stock de cada prenda en el sistema actual; para cambiar la composición, editá el archivo de conjuntos en el repositorio. No se crean SKU ni descuentos ficticios.'}),
       el('div', {className:'admin-toolbar'}, [
         el('a', {className:'admin-btn-secondary',href:'/#grv-looks',target:'_blank',rel:'noopener',textContent:'Ver conjuntos publicados ↗'}),
-        el('a', {className:'admin-btn-secondary',href:'/#probador',target:'_blank',rel:'noopener',textContent:'Abrir probador ↗'}),
         el('a', {className:'admin-btn-secondary',href:'https://github.com/adriangonzalezservicios-bot/lagravedaddelosvivos/edit/main/moda/looks/coleccion.json',target:'_blank',rel:'noopener noreferrer',textContent:'Editar composición (GitHub) ↗'})
       ])
     ])
