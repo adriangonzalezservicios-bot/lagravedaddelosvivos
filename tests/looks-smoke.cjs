@@ -55,15 +55,17 @@ function harness(){
  const galleryFunctions=html.slice(html.indexOf('function grvCarousel('),html.indexOf('function resetAll()'));
  const galleryCtx={escAttr:s=>String(s)};
  vm.createContext(galleryCtx);vm.runInContext(galleryFunctions,galleryCtx);
- const alternate=Object.entries(products).filter(([k,p])=>p.originalPhoto&&p.originalPhoto!==p.photo);
- assert.ok(alternate.length>0);
+ assert.doesNotMatch(html,/originalPhoto|photoReference|foto original|proveedor|avellanedaauntoque|\/moda\/seleccion\/producto-\d+\.webp/i);
+ let approved=0, pending=0;
  for(const [k,p] of Object.entries(products)){
    const photos=galleryCtx.grvProductPhotos(k,p);
    const markup=galleryCtx.grvCarousel(photos,'Fotos');
-   assert.equal(photos.length,p.originalPhoto&&p.originalPhoto!==p.photo?2:1);
-   assert.equal((markup.match(/class="grv-slide"/g)||[]).length,photos.length);
-   assert.equal(markup.includes('data-grv-step'),photos.length>1);
+   assert.equal(photos.length,1);
+   assert.equal((markup.match(/class="grv-slide"/g)||[]).length,1);
+   assert.equal(markup.includes('data-grv-step'),false);
+   if(p.photo){approved++;assert.match(p.photo,/^\/moda\/(?:prendas-kits\/prenda-|seleccion\/(?:white-|bikini-studio-))/);assert.ok(markup.includes(p.photo))}
+   else {pending++;assert.match(markup,/Foto en preparación/);assert.doesNotMatch(markup,/<img/)}
  }
- assert.equal(Object.keys(products).length,85);
- console.log('PASS: 85 products, '+alternate.length+' alternate photos, 16 looks, filters, collection first, size selection, cart, hold consultation and gallery markup.');
+ assert.equal(Object.keys(products).length,85);assert.equal(approved,81);assert.equal(pending,4);
+ console.log('PASS: 85 products, 81 studio images, 4 pending images, no supplier links, 16 looks, filters, talles, cart and gallery markup.');
 })().catch(e=>{console.error(e);process.exitCode=1});

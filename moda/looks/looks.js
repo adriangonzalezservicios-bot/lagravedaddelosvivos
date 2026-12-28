@@ -27,7 +27,7 @@
   }
   function photo(id) {
     const p = products[id];
-    if (!p.photo) return node('span', p.name, 'look-photo-fallback');
+    if (!p.photo) return node('span', 'Foto en preparación', 'look-photo-fallback');
     const img = node('img');
     img.src = p.photo;
     img.alt = p.name + ' · ' + p.color;
