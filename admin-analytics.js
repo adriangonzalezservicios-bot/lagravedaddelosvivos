@@ -3796,7 +3796,16 @@ function render() {
   const liveStorePanel = el('div', { className: 'admin-notice' }, [
     el('strong', {textContent:'Tienda GRAVEDAD · cobros y stock actuales'}),
     el('p', {className:'admin-muted', textContent:'Los cobros online y el stock actual se guardan en Cloudflare. Las solicitudes de arrepentimiento llegan a Mensajes.'}),
-    el('a', {className:'admin-btn-secondary', href:'https://dash.cloudflare.com/76e3320ad2ff5c7f815f699ec8b3ca15/workers/d1/databases/3ffdb344-08d5-4020-a294-83d9d1a8f346/studio',target:'_blank',rel:'noopener noreferrer',textContent:'Abrir pedidos y stock (Cloudflare) ↗'})
+    el('a', {className:'admin-btn-secondary', href:'https://dash.cloudflare.com/76e3320ad2ff5c7f815f699ec8b3ca15/workers/d1/databases/3ffdb344-08d5-4020-a294-83d9d1a8f346/studio',target:'_blank',rel:'noopener noreferrer',textContent:'Abrir pedidos y stock (Cloudflare) ↗'}),
+    el('div', {className:'admin-stack', style:'margin-top:12px'}, [
+      el('strong', {textContent:'GRAVEDAD LOOKS · AFTER DARK'}),
+      el('p', {className:'admin-muted', textContent:'Los conjuntos usan los SKU y precios de la tienda. Administrá precios y stock de cada prenda en el sistema actual; para cambiar la composición, editá el archivo de conjuntos en el repositorio. No se crean SKU ni descuentos ficticios.'}),
+      el('div', {className:'admin-toolbar'}, [
+        el('a', {className:'admin-btn-secondary',href:'/#grv-looks',target:'_blank',rel:'noopener',textContent:'Ver conjuntos publicados ↗'}),
+        el('a', {className:'admin-btn-secondary',href:'/#probador',target:'_blank',rel:'noopener',textContent:'Abrir probador ↗'}),
+        el('a', {className:'admin-btn-secondary',href:'https://github.com/adriangonzalezservicios-bot/lagravedaddelosvivos/edit/main/moda/looks/coleccion.json',target:'_blank',rel:'noopener noreferrer',textContent:'Editar composición (GitHub) ↗'})
+      ])
+    ])
   ]);
   panel.append(header, tabs, ...(activeTab === 'moda' ? [liveStorePanel] : []), content);
   root.append(panel);
