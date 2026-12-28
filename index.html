@@ -1,5 +1,27 @@
-<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GRAVEDAD • Indumentaria urbana y rock</title><meta name="description" content="Indumentaria y accesorios de estética rock, urbana y alternativa. Explorá la colección GRAVEDAD.">
-<link rel="canonical" href="https://lagravedaddelosvivos.com.ar/"><script>(()=>{const old=new Set(['inicio','videos','microrrelatos','libro','musica','site-footer','admin','bookReader','contact-form','contact-channels','wa-float']);if(old.has(location.hash.slice(1))&&!new URLSearchParams(location.search).has('checkout_ref'))location.replace('/arte/'+location.search+location.hash);})();</script>
+<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GRAVEDAD – Indumentaria urbana, rock y accesorios</title><meta name="description" content="Descubrí GRAVEDAD: indumentaria urbana, rock y accesorios en Argentina. Comprá online con Mercado Pago, envíos a todo el país y atención por WhatsApp.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#101010">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="canonical" href="https://lagravedaddelosvivos.com.ar/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="GRAVEDAD">
+<meta property="og:title" content="GRAVEDAD – Indumentaria urbana, rock y accesorios">
+<meta property="og:description" content="Descubrí GRAVEDAD: indumentaria urbana, rock y accesorios en Argentina. Comprá online con Mercado Pago, envíos a todo el país y atención por WhatsApp.">
+<meta property="og:url" content="https://lagravedaddelosvivos.com.ar/">
+<meta property="og:image" content="https://lagravedaddelosvivos.com.ar/assets/og-gravedad.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Remeras oversize de la colección GRAVEDAD sobre fondo oscuro">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GRAVEDAD – Indumentaria urbana, rock y accesorios">
+<meta name="twitter:description" content="Descubrí GRAVEDAD: indumentaria urbana, rock y accesorios en Argentina. Comprá online con Mercado Pago, envíos a todo el país y atención por WhatsApp.">
+<meta name="twitter:image" content="https://lagravedaddelosvivos.com.ar/assets/og-gravedad.jpg">
+<meta name="twitter:image:alt" content="Remeras oversize de la colección GRAVEDAD sobre fondo oscuro">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"ClothingStore","@id":"https://lagravedaddelosvivos.com.ar/#store","name":"GRAVEDAD","alternateName":"GRAVEDAD Indumentaria","description":"Indumentaria urbana, rock y accesorios en Argentina. Envíos por Correo Argentino y pagos con Mercado Pago.","url":"https://lagravedaddelosvivos.com.ar/","image":"https://lagravedaddelosvivos.com.ar/assets/og-gravedad.jpg","logo":"https://lagravedaddelosvivos.com.ar/assets/favicon.svg","email":"adriangonzalezservicios@gmail.com","telephone":"+5491133672920","priceRange":"$$","currenciesAccepted":"ARS","paymentAccepted":"Mercado Pago, Efectivo, Transferencia","address":{"@type":"PostalAddress","streetAddress":"Angel Giannatasio 3910","addressLocality":"Castelar","addressRegion":"Buenos Aires","addressCountry":"AR"},"openingHours":"Mo-Sa 09:00-20:00","contactPoint":{"@type":"ContactPoint","contactType":"customer service","telephone":"+5491133672920","email":"adriangonzalezservicios@gmail.com","areaServed":"AR","availableLanguage":"Spanish"},"sameAs":["https://lagravedaddelosvivos.com.ar/arte/"]},{"@type":"WebSite","@id":"https://lagravedaddelosvivos.com.ar/#website","url":"https://lagravedaddelosvivos.com.ar/","name":"GRAVEDAD","inLanguage":"es-AR","publisher":{"@id":"https://lagravedaddelosvivos.com.ar/#store"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"¿Cómo elijo el talle?","acceptedAnswer":{"@type":"Answer","text":"Medí una prenda que te quede bien, en plano. Anotá el ancho de axila a axila y el largo desde el hombro al ruedo. Pedinos la tabla del modelo por WhatsApp para comparar."}},{"@type":"Question","name":"¿Cómo funcionan el pago con Mercado Pago, la entrega y los cambios?","acceptedAnswer":{"@type":"Answer","text":"Elegí las prendas, talles y cantidades. En la bolsa podés pagar online con Mercado Pago, solicitar un link o coordinar con el vendedor por WhatsApp. Los precios son finales e iguales para pagos en un solo pago. El envío se informa antes de confirmar."}}]}]}
+</script>
+<script>(()=>{const old=new Set(['inicio','videos','microrrelatos','libro','musica','site-footer','admin','bookReader','contact-form','contact-channels','wa-float']);if(old.has(location.hash.slice(1))&&!new URLSearchParams(location.search).has('checkout_ref'))location.replace('/arte/'+location.search+location.hash);})();</script>
 <link rel="stylesheet" href="/moda/book.css">
 <style>
 *{box-sizing:border-box}
@@ -272,8 +294,8 @@ function show(cat=category){
  (cat==='TOD'||(cat==='KIT'?p.collection==='Prendas de los kits':cat==='NOV'?p.collection==='Selección nueva':k.includes('-'+cat+'-')))&&(!onlyFav||fav.has(k))&&(!size||Object.prototype.hasOwnProperty.call(p.sizes,size))&&(!series||(series==='KIT'?p.collection==='Prendas de los kits':series==='NOV'?p.collection==='Selección nueva':false))&&query.every(word=>clean([k,p.item,p.name,p.color,p.kits||'',p.collection||'',p.description||''].join(' ')).includes(word))
  ).sort((a,b)=>(a[1].price-b[1].price)*Number(el('sorter').value));
  el('status').textContent=list.length?list.length+' items':'0 items';
- grid.innerHTML=list.map(([k,p])=>`<article>
- <button class="gallery${p.photo?" product-shot":""}" aria-label="Ver ${p.item} ${p.name}" onclick="openItem('${k}')">${p.photo?`<img src="${p.photo}" alt="${p.name}" width="1000" height="1000" loading="lazy" decoding="async">`:photos(k.slice(-2))}</button>
+ grid.innerHTML=list.map(([k,p],i)=>`<article>
+ <button class="gallery${p.photo?" product-shot":""}" aria-label="Ver ${p.item} ${p.name}" onclick="openItem('${k}')">${p.photo?`<img src="${p.photo}" alt="${p.item} ${p.name} ${p.color} – GRAVEDAD" width="1000" height="1000" ${i<4?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async">`:photos(k.slice(-2))}</button>
  <button class="heart" aria-label="Favorito ${p.item} ${p.name}" aria-pressed="${fav.has(k)}" onclick="saveFav('${k}')">${fav.has(k)?'♥':'♡'}</button>
  <div class="card-meta"><span class="card-type">${p.item} · ${p.color}</span><span class="card-sizes">${Object.keys(p.sizes).map(sizeLabel).join('/')}</span></div>
  <b>${p.name}</b>
@@ -301,7 +323,7 @@ function openItem(k){
   if(p.photo){
    const shot=el('detailGallery');
    shot.classList.add('product-shot');
-   shot.innerHTML=`<a href="${p.photo}" target="_blank" rel="noopener" aria-label="Ampliar ${p.name}"><img src="${p.photo}" alt="${p.name}"></a>`;
+   shot.innerHTML=`<a href="${p.photo}" target="_blank" rel="noopener" aria-label="Ampliar ${p.item} ${p.name}"><img src="${p.photo}" alt="${p.item} ${p.name} ${p.color} – GRAVEDAD"></a>`;
    box.querySelector('.view-toggle').remove();
    return
   }

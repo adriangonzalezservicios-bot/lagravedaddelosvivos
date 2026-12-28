@@ -144,6 +144,18 @@ app.get('/admin-analytics.js', (_req, res) => {
   res.sendFile(path.join(__dirname, 'admin-analytics.js'));
 });
 
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain').sendFile(path.join(__dirname, 'robots.txt'));
+});
+
+app.get('/sitemap.xml', (_req, res) => {
+  res.type('application/xml').sendFile(path.join(__dirname, 'sitemap.xml'));
+});
+
+app.get('/favicon.svg', (_req, res) => {
+  res.type('image/svg+xml').sendFile(path.join(__dirname, 'public', 'assets', 'favicon.svg'));
+});
+
 app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /arte/
+Allow: /legal/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://lagravedaddelosvivos.com.ar/sitemap.xml
