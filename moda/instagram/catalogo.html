@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Catálogo para Meta · GRAVEDAD</title>
+<style>
+*{box-sizing:border-box}body{background:#101010;color:#f6f3eb;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(92%,720px);margin:7vh auto}
+.brand{display:flex;gap:10px;align-items:center;letter-spacing:.05em;font-weight:800;text-decoration:none}
+h1{font-size:clamp(32px,7vw,58px);letter-spacing:-.06em;line-height:1.04;margin:50px 0 16px}em{color:#ff4141}
+p{color:#ccc}section{border-block:1px solid #414141;padding:14px 0 24px;margin-top:32px}
+#summary{font-size:19px;color:#fff}button,a{color:inherit;font:inherit}
+button,#save{display:inline-block;cursor:pointer;margin:8px 8px 0 0;background:#202020;border:1px solid #555;border-radius:5px;padding:12px 16px;font-size:15px;font-weight:600}
+#save{background:#ef3939;color:#fff;text-decoration:none;border-color:transparent}
+#save[hidden]{display:none}button:disabled{opacity:.5}small{color:#aaa}
+</style>
+</head>
+<body><main>
+<a class="brand" href="/"><img src="/moda/instagram/gravedad.png" width="42" height="42" alt="">GRAVEDAD</a>
+<h1>Catálogo para Meta<em>.</em></h1>
+<p>Precios en pesos argentinos, fotos y enlaces por talle. Solo figuran disponibles las variantes con stock confirmado para compra online. Se excluyen los modelos que requieren consulta previa.</p>
+<section>
+<p role="status" id="summary">Consultando la tienda y el stock…</p>
+<small id="time"></small><br>
+<a id="save" hidden download="GRAVEDAD-Meta.csv">Descargar CSV ↓</a>
+<button id="refresh" type="button">Actualizar</button>
+</section>
+<p>El archivo refleja el stock del momento de la consulta. Actualizalo antes de importarlo en <a href="https://business.facebook.com/commerce/" target="_blank" rel="noopener noreferrer">Commerce Manager ↗</a>.</p>
+<p><a href="/?utm_source=instagram&amp;utm_medium=bio#instagram">Ver el enlace para la biografía de Instagram ↗</a></p>
+<noscript>Activá JavaScript para consultar el stock y descargar el archivo.</noscript>
+<script type="module">
+import {metaCatalog} from './catalogo.js';
+const save=document.getElementById('save'), refresh=document.getElementById('refresh');
+const summary=document.getElementById('summary'), time=document.getElementById('time');
+async function update(){
+  refresh.disabled=true;
+  if(save.href) URL.revokeObjectURL(save.href);
+  save.hidden=true;
+  save.removeAttribute('href');
+  time.textContent='';
+  summary.textContent='Consultando la tienda y el stock…';
+  try {
+    const [html, stock] = await Promise.all(['/', '/api/gravedad-checkout/config'].map(async path=>{
+      const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!response.ok) throw new Error();
+      return path==='/'?response.text():response.json();
+    }));
+    const data=metaCatalog(html,stock);
+    const total=data.trim().split('\r\n').length-1;
+    const available=(data.match(/,"in stock","new",/g)||[]).length;
+    summary.textContent=total+' variantes · '+available+' con stock confirmado';
+    time.textContent='Actualizado el '+new Date().toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})+' (Argentina)';
+    save.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
+    save.hidden=false;
+  } catch {
+    summary.textContent='No pudimos verificar el catálogo y el stock. Volvé a intentar antes de importar.';
+  } finally {refresh.disabled=false}
+}
+refresh.onclick=update;
+update();
+</script>
+</main></body>
+</html>

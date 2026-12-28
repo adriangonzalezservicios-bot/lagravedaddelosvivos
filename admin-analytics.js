@@ -2595,6 +2595,12 @@ function renderModaTab() {
         disabled: modaOrdersRows.length === 0,
         onclick: () => exportModaOrdersCsv(),
       }),
+      el('a', {
+        className: 'admin-btn-secondary',
+        textContent: 'Catálogo para Meta ↗',
+        href: '/moda/instagram/catalogo.html',
+        target: '_blank', rel: 'noopener',
+      }),
     ]),
   ]);
 
