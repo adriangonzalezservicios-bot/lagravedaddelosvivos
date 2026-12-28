@@ -159,6 +159,8 @@ app.use('/libro', express.static(path.join(__dirname, 'libro')));
 app.use('/audio', express.static(path.join(__dirname, 'audio')));
 app.use('/moda', express.static(path.join(__dirname, 'moda')));
 app.use('/arte', express.static(path.join(__dirname, 'arte')));
+app.use('/producto', express.static(path.join(__dirname,'producto')));
+app.get('/producto/*',(_req,res)=>res.status(404).type('text/plain').send('Prenda no encontrada.'));
 app.use('/legal', express.static(path.join(__dirname, 'legal')));
 app.use('/admin', express.static(path.join(__dirname, 'admin')));
 

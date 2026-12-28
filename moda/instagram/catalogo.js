@@ -17,8 +17,8 @@ export function metaCatalog(html, inventory) {
       const units = Number(inventory.available[id]);
       const available = Number.isSafeInteger(units) && units > 0 && p.sizes[size] !== 0;
       const label = size === 'TU' ? 'Único' : size;
-      const url = new URL(origin);
-      url.search = new URLSearchParams({producto:key, talle:size, utm_source:'meta', utm_medium:'catalogo'});
+      const url = new URL('/producto/'+key.toLowerCase()+'/',origin);
+      url.search = new URLSearchParams({talle:size, utm_source:'meta', utm_medium:'catalogo'});
       rows.push([id,key,p.name + ' · ' + p.color + ' · ' + label,p.description,
         available ? 'in stock' : 'out of stock','new', p.price.toFixed(2) + ' ARS',
         url.href, origin + p.photo, 'GRAVEDAD', p.color, label].map(csv).join(','));

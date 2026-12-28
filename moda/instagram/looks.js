@@ -10,10 +10,7 @@
   ];
   const strip = el('ig-strip');
   const linkFor = (id, size) => {
-    const u = new URL('/', location.origin);
-    u.searchParams.set('producto', id);
-    if (size) u.searchParams.set('talle', size);
-    return u.href;
+    return productPage(id,size);
   };
   for (const [index, [reel, title, alt, ...ids]] of looks.entries()) {
     const card = document.createElement('div');

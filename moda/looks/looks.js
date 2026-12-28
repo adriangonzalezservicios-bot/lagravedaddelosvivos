@@ -36,10 +36,7 @@
     return img;
   }
   function productLink(id, size = '') {
-    const u = new URL('/', location.origin);
-    u.searchParams.set('producto', id);
-    if(size) u.searchParams.set('talle', size);
-    return u.href;
+    return productPage(id,size);
   }
   function currentInfo(id, size) {
     const p = products[id];
@@ -76,8 +73,10 @@
       const availability=node('p',null,'grv-order-availability');messages.push(availability);
       info.append(label,availability);row.append(photo(piece.id),info);rows.append(row);
     }
-    const total=selections.reduce((sum,p)=>sum+priceFor(p.id),0);
-    const totalEl=node('div',null,'grv-look-total');totalEl.append(node('small',look.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'))?'Total estimado':'Total de prendas'),node('strong',money(total)));
+    const listTotal=selections.reduce((sum,p)=>sum+priceFor(p.id),0);
+    const pricePreview=()=>quantitySummary(selections.map(({id,size})=>({id,size,qty:1,price:priceFor(id)})));
+    const totalEl=node('div',null,'grv-look-total');totalEl.append(node('small',look.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'))?'Total estimado':'Total de prendas'),node('strong',money(listTotal)));
+    const saving=node('p',null,'quantity-hint');saving.hidden=true;
     const msg=node('p',null,'grv-order-msg');msg.setAttribute('role','status');
     const buy=button('Agregar conjunto a la bolsa',()=>{
       if(directBusy)return;
@@ -91,18 +90,21 @@
     },'cta');
     const consult=node('a','Consultar conjunto por WhatsApp ↗','grv-order-consult');consult.target='_blank';consult.rel='noopener';
     refreshOrder=()=>{
+      const pricing=pricePreview();
+      totalEl.children[1].textContent=money(pricing.total);
+      saving.hidden=!pricing.discount&&!pricing.next;saving.textContent=pricing.discount?'Ahorrás '+money(pricing.discount)+' por cantidad. Precio del conjunto, antes del envío.':pricing.next?'Sumá '+(pricing.next.minimum-pricing.eligible)+' prenda(s) participante(s) para alcanzar el '+pricing.next.percent+'% de descuento.':'';
       selections.forEach(({id,size},i)=>{messages[i].textContent=currentInfo(id,size)});
       const hold=selections.some(({id,size})=>products[id].hold||size==='CONSULTAR');
       const unavailable=selections.some(({id,size})=>!size||!stock[id+'-'+size]||(order[id+'-'+size]||0)>=stock[id+'-'+size].max);
       buy.disabled=hold||unavailable||directBusy;
       buy.textContent=hold?'Conjunto a consultar':'Agregar conjunto a la bolsa';
-      consult.href='https://wa.me/5491133672920?text='+encodeURIComponent('Hola GRAVEDAD, quiero consultar por el conjunto '+look.name+':\n'+selections.map(({id,size})=>products[id].name+' · '+(size?sizeLabel(size):'talle a elegir')+' · '+money(priceFor(id))).join('\n')+'\n'+(look.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'))?'Total estimado: ':'Total: ')+money(total)+' (sin envío).');
+      consult.href='https://wa.me/5491133672920?text='+encodeURIComponent('Hola GRAVEDAD, quiero consultar por el conjunto '+look.name+':\n'+selections.map(({id,size})=>products[id].name+' · '+(size?sizeLabel(size):'talle a elegir')+' · '+money(priceFor(id))).join('\n')+'\n'+(look.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'))?'Total estimado: ':'Total: ')+money(pricing.total)+(pricing.discount?' (descuento por cantidad incluido; ':' (')+'sin envío).');
       msg.textContent=hold?'Alguna prenda requiere confirmar disponibilidad. Consultanos por el conjunto.':unavailable?'Elegí los talles disponibles.':'El envío se calcula al pedir.';
     };
-    modal.append(heading,node('p',names[look.audience]+' · '+lines[look.line]),rows,totalEl,msg,buy,consult);
+    modal.append(heading,node('p',names[look.audience]+' · '+lines[look.line]),rows,totalEl,saving,msg,buy,consult);
     refreshOrder();if(!modal.open)modal.showModal();
   }
-  window.addEventListener('grv-stock-ready',()=>{if(modal.open&&current)refreshOrder()});
+  window.addEventListener('grv-stock-ready',()=>{drawLooks();if(modal.open&&current)refreshOrder()});
   function stepGallery(gallery,dir) {
     const track=gallery.querySelector('.grv-track');
     if(!track||!track.clientWidth)return;
@@ -144,12 +146,15 @@
         list.append(li);
       }
       const total=node('div',null,'grv-look-total');
-      total.append(node('small','Conjunto'),node('strong',money(l.items.reduce((s,id)=>s+priceFor(id),0))));
+      const pricing=quantitySummary(l.items.map(id=>({id,qty:1,price:priceFor(id)})));
+      total.append(node('small','Conjunto'),node('strong',money(pricing.total)));
       const pending=l.items.some(id=>products[id].hold);
       const estimate=l.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'));
       if(estimate)total.children[0].textContent='Total estimado';
       if(l.cover)copy.append(node('small','Imagen de inspiración. Incluye solo las prendas listadas.','grv-look-note'));
-      copy.append(list,total,button(pending?'Consultar conjunto':'Comprar conjunto',()=>chooseLook(l),'cta'),node('p',estimate?'Precio estimado · disponibilidad a confirmar.':pending?'Incluye prendas a consultar.':'Disponibilidad a confirmar.','grv-look-note'));
+      copy.append(list,total);
+      if(pricing.discount&&!pending)copy.append(node('p','Ahorrás '+money(pricing.discount)+' por cantidad.','quantity-hint'));
+      copy.append(button(pending?'Consultar conjunto':'Comprar conjunto',()=>chooseLook(l),'cta'),node('p',estimate?'Precio estimado · disponibilidad a confirmar.':pending?'Incluye prendas a consultar.':'Disponibilidad a confirmar.','grv-look-note'));
       card.append(visual,copy); $('grv-look-grid').append(card);
     }
     if (!visible.length) $('grv-look-grid').append(node('p','No hay conjuntos en esta selección.'));
