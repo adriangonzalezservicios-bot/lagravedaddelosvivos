@@ -10,6 +10,8 @@
   const names = {mujer:'Mujer',hombre:'Hombre',unisex:'Unisex'};
   const lines = {'after-dark':'After Dark',looks:'GRAVEDAD Looks',summer:'Black Summer',beach:'Black Tide'};
   const priceFor = (id) => Number(products[id].price);
+  // A previously cached storefront can still load this shared script.
+  const lookPricing=typeof quantitySummary==='function'?quantitySummary:(rows)=>({total:rows.reduce((sum,row)=>sum+row.qty*row.price,0),discount:0,next:null});
   const sizeOptions = (id) => Object.keys(products[id].sizes);
   const defaultSize = (id) => {
     const sizes = sizeOptions(id);
@@ -36,7 +38,8 @@
     return img;
   }
   function productLink(id, size = '') {
-    return productPage(id,size);
+    if(typeof productPage==='function')return productPage(id,size);
+    const u=new URL('/',location.origin);u.searchParams.set('producto',id);if(size)u.searchParams.set('talle',size);return u.href;
   }
   function currentInfo(id, size) {
     const p = products[id];
@@ -74,7 +77,7 @@
       info.append(label,availability);row.append(photo(piece.id),info);rows.append(row);
     }
     const listTotal=selections.reduce((sum,p)=>sum+priceFor(p.id),0);
-    const pricePreview=()=>quantitySummary(selections.map(({id,size})=>({id,size,qty:1,price:priceFor(id)})));
+    const pricePreview=()=>lookPricing(selections.map(({id,size})=>({id,size,qty:1,price:priceFor(id)})));
     const totalEl=node('div',null,'grv-look-total');totalEl.append(node('small',look.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'))?'Total estimado':'Total de prendas'),node('strong',money(listTotal)));
     const saving=node('p',null,'quantity-hint');saving.hidden=true;
     const msg=node('p',null,'grv-order-msg');msg.setAttribute('role','status');
@@ -146,7 +149,7 @@
         list.append(li);
       }
       const total=node('div',null,'grv-look-total');
-      const pricing=quantitySummary(l.items.map(id=>({id,qty:1,price:priceFor(id)})));
+      const pricing=lookPricing(l.items.map(id=>({id,qty:1,price:priceFor(id)})));
       total.append(node('small','Conjunto'),node('strong',money(pricing.total)));
       const pending=l.items.some(id=>products[id].hold);
       const estimate=l.items.some(id=>products[id].availabilityNote?.startsWith('Precio estimado'));
