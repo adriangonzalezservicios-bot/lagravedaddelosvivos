@@ -246,16 +246,49 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 .collection-more{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
 .collection-more button[hidden],#quantityPromo[hidden]{display:none}
 #grid article b a:hover{text-decoration:underline}
-.quantity-promo{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;padding:10px 13px;background:#201617;border:1px solid #56252a;border-left:3px solid #e32630;margin:8px 0 12px}
-.quantity-promo strong{font-size:13px;letter-spacing:.04em;color:#fff}
-.quantity-promo span{font-size:13px;color:#f5e8e6}
-.quantity-promo small{font-size:10px;color:#c0b1b1;letter-spacing:0;text-transform:none}
+header .wh-nav{font-weight:700;color:#ff7777}
+#mayorista{scroll-margin-top:68px;margin:12px 0 16px}
+#mayorista [hidden]{display:none}
+#mayorista:not(:target) .wh-panel,#mayorista:target #quantityPromo{display:none}
+.quantity-promo,.wh-panel{border:1px solid #583134;border-left:3px solid #e32630;background:#1d1718}
+.quantity-promo{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:10px 14px;font-size:13px}
+.quantity-promo strong{color:white}
+.quantity-promo span{color:#eedcde}
+.quantity-promo a,.wh-links a:not(.cta){text-decoration:underline;text-underline-offset:4px}
+.quantity-promo a{margin-left:auto;font-weight:700}
+.wh-panel{padding:clamp(16px,2vw,28px);display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:16px 4vw}
+.wh-panel h2{font-size:clamp(25px,2.8vw,45px);letter-spacing:-.05em;line-height:1;margin:0 0 12px}
+.wh-panel p{font-size:14px;color:#d6ccce;margin:5px 0}
+.wh-panel p strong{color:white}
+.wh-links{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:14px}
+.wh-links .cta{padding:10px 14px;background:#c91c29}
+.wh-links .cta:hover{background:#ac1521}
+.wh-steps{margin:0;font-size:14px}
+.wh-steps div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #463637}
+.wh-steps dd{margin:0;text-align:right}
+.wh-steps .wh-rate{color:#a5ecb2;font-weight:700}
+.wh-meter{font-size:13px;line-height:1.4}
+.wh-panel .wh-meter{margin-top:14px}
+.wh-meter progress{width:100%;height:7px;display:block;margin:7px 0;accent-color:#ee3540}
+.wh-meter.done{color:#a5ecb2}
+.wh-meter.done progress{accent-color:#68cb94}
+.wh-cart{padding:12px;border:1px solid #44383a;background:#1c1718;border-radius:5px}
+.wh-cart button{font-size:13px;margin-top:8px}
+.wh-unit{font-size:14px;color:#a5ecb2;font-weight:650}
+.wh-empty{grid-column:1/-1}
+@media(max-width:760px){
+ #mayorista{scroll-margin-top:102px}
+ .wh-panel{grid-template-columns:1fr}
+ .quantity-promo a{margin-left:0}
+ .wh-unit{font-size:12px}
+}
+@media(max-width:560px){header nav .wh-nav{font-size:12px}.wh-panel p,.wh-steps{font-size:13px}}
 .quantity-hint{background:#201617;padding:9px 12px;color:#fce5e5;border-left:3px solid #e32630;font-size:12.5px;margin:8px 0}
 .quantity-hint[hidden]{display:none}
 .discount-line{color:#a5ecb2}
-@media(max-width:760px){.banner-directo{grid-template-columns:minmax(0,1fr);gap:8px;padding:4px 0}.banner-directo h1{font-size:clamp(36px,9.8vw,56px)}.banner-directo .hero-strip{height:clamp(160px,42vw,260px)}.banner-directo .hero-actions{margin:10px 0}.banner-directo .hero-secondary{font-size:12px}.banner-directo .hero-status{display:none}.banner-directo .hero-caption{font-size:9px}.banner-directo .hero-strip .look:last-child{display:none}.quantity-promo{gap:4px}.quantity-promo span,.quantity-promo small{display:block;width:100%}}
+@media(max-width:760px){.banner-directo{grid-template-columns:minmax(0,1fr);gap:8px;padding:4px 0}.banner-directo h1{font-size:clamp(36px,9.8vw,56px)}.banner-directo .hero-strip{height:clamp(160px,42vw,260px)}.banner-directo .hero-actions{margin:10px 0}.banner-directo .hero-secondary{font-size:12px}.banner-directo .hero-status{display:none}.banner-directo .hero-caption{font-size:9px}.banner-directo .hero-strip .look:last-child{display:none}.quantity-promo{gap:4px}.quantity-promo span{display:block;width:100%}.quantity-promo a{padding:6px 0}}
 </style><link rel="stylesheet" href="/moda/instagram/looks.css"><link rel="stylesheet" href="/moda/looks/looks.css?v=20261228-temporada"></head><body>
-<header><a class="gr-brand" href="/"><img src="/moda/instagram/gravedad.png" width="30" height="30" alt=""><b>GRAVEDAD<em>●</em></b></a><nav><a href="#shop">Tienda</a><a class="grv-looks-nav" href="#grv-looks">Looks</a><button id="cart">Bolsa (0)</button><a class="ig-nav" href="#instagram" aria-label="Lo viste en Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.8" r=".5"/></svg><span>Instagram</span></a><a href="#book">Book</a></nav></header>
+<header><a class="gr-brand" href="/"><img src="/moda/instagram/gravedad.png" width="30" height="30" alt=""><b>GRAVEDAD<em>●</em></b></a><nav><a href="#shop">Tienda</a><a class="wh-nav" href="#mayorista">Mayorista</a><a class="grv-looks-nav" href="#grv-looks">Looks</a><button id="cart">Bolsa (0)</button><a class="ig-nav" href="#instagram" aria-label="Lo viste en Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.8" r=".5"/></svg><span>Instagram</span></a><a href="#book">Book</a></nav></header>
 <main><section class="hero banner-directo" aria-labelledby="hero-title">
 <div class="hero-copy">
 <small class="hero-index"><em>●</em> GRAVEDAD / MODA · BUENOS AIRES</small>
@@ -282,7 +315,32 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 <div class="shop-head"><h2>Colección</h2><a class="collection-looks" href="#grv-looks">Comprá el look completo ↘</a></div>
 <div class="grv-season-links" aria-label="Colecciones de temporada"><a href="#grv-looks" data-grv-jump="summer"><span>BLACK SUMMER</span><small>Verano 26/27 · Mujer y hombre ↗</small></a><a href="#grv-looks" data-grv-jump="beach"><span>BLACK TIDE</span><small>Playa 26/27 · Mujer y hombre ↗</small></a></div>
 <p class="shop-payment"><span class="mp-badge">Mercado Pago</span> · Elegí pago online, link de pago o coordinación por WhatsApp.</p>
-<div id="quantityPromo" class="quantity-promo" hidden><strong>COMPRÁ MÁS. PAGÁ MENOS.</strong><span>3–5 prendas: −10% · 6–9: −15% · 10–19: −20%</span><small>Combiná modelos y talles participantes. 20 o más: cotización mayorista. Envío aparte.</small></div>
+<section id="mayorista" tabindex="-1" aria-label="Venta mayorista">
+ <div id="quantityPromo" class="quantity-promo" hidden>
+  <strong>Descuentos en prendas participantes</strong>
+  <span>3 a 5 prendas · 10 % &nbsp; / &nbsp; 6 a 9 · 15 % &nbsp; / &nbsp; 10 a 19 · 20 %</span>
+  <a href="#mayorista">Mayorista desde 10 prendas ↘</a>
+ </div>
+ <div class="wh-panel">
+  <div>
+   <h2>GRAVEDAD <em>Mayorista</em></h2>
+   <p><strong>Mínimo de 10 prendas participantes.</strong> Combiná modelos, colores y talles. El envío corre por cuenta del comprador.</p>
+   <p id="whIntro">Consultá precios y disponibilidad por WhatsApp.</p>
+   <div class="wh-links">
+    <a class="cta" href="https://wa.me/5491133672920?text=Hola%20GRAVEDAD%2C%20quiero%20armar%20un%20pedido%20mayorista%20de%2010%20prendas%20o%20m%C3%A1s." rel="noopener noreferrer" target="_blank">Consultar por WhatsApp ↗</a>
+    <a href="#shop">Volver a la tienda</a>
+   </div>
+  </div>
+  <div>
+   <dl class="wh-steps">
+    <div id="whRate" class="wh-rate" hidden><dt>10 a 19 prendas</dt><dd>20 % de descuento</dd></div>
+    <div><dt>20 a 49 prendas</dt><dd>Cotización especial</dd></div>
+    <div><dt>50 o más</dt><dd>Consultá por distribución</dd></div>
+   </dl>
+   <div id="whProgress" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
 <div class="filter-bar">
 <div class="filter-row-top"><div id="filters"></div><span id="status" aria-live="polite"></span></div>
 <div class="tools">
@@ -341,7 +399,7 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 <dialog id="detail"></dialog><dialog id="lookOrder" aria-labelledby="lookOrderTitle"></dialog>
 </main>
 <footer class="legal-footer">
-<div class="legal-brand"><strong>GRAVEDAD<span>●</span></strong><p>Moda urbana · Buenos Aires, Argentina.</p><p>Adrian Alberto Gonzalez<br>CUIT: 20-30833949-2<br>Angel Giannatasio 3910 · Castelar, Buenos Aires</p><a href="https://www.instagram.com/gravedadmoda/" target="_blank" rel="noopener noreferrer">Instagram · @gravedadmoda ↗</a><a href="https://www.facebook.com/profile.php?id=61598135492379" target="_blank" rel="noopener noreferrer">Facebook · Gravedad Moda ↗</a><a href="https://whatsapp.com/channel/0029VbE5PAGDJ6GtuKl7RX1P" target="_blank" rel="noopener noreferrer">Canal de WhatsApp ↗</a><a href="#grv-looks">GRAVEDAD LOOKS ↗</a></div>
+<div class="legal-brand"><strong>GRAVEDAD<span>●</span></strong><p>Moda urbana · Buenos Aires, Argentina.</p><p>Adrian Alberto Gonzalez<br>CUIT: 20-30833949-2<br>Angel Giannatasio 3910 · Castelar, Buenos Aires</p><a href="https://www.instagram.com/gravedadmoda/" target="_blank" rel="noopener noreferrer">Instagram · @gravedadmoda ↗</a><a href="https://www.facebook.com/profile.php?id=61598135492379" target="_blank" rel="noopener noreferrer">Facebook · Gravedad Moda ↗</a><a href="https://whatsapp.com/channel/0029VbE5PAGDJ6GtuKl7RX1P" target="_blank" rel="noopener noreferrer">Canal de WhatsApp ↗</a><a href="#mayorista">Venta mayorista ↗</a><a href="#grv-looks">GRAVEDAD LOOKS ↗</a></div>
 <div><h3>Atención al cliente</h3><p style="font-size:13px;margin:0 0 6px">Lunes a sábado · 9:00 a 20:00 h</p><a href="https://wa.me/5491133672920" target="_blank" rel="noopener">WhatsApp +54 9 11 3367-2920</a><a href="mailto:adriangonzalezservicios@gmail.com">Contacto por correo</a><a href="/legal/#envios">Envíos, cambios y devoluciones</a></div>
 <div><h3>Información legal</h3><a href="/legal/#terminos">Términos y condiciones</a><a href="/legal/#privacidad">Política de privacidad</a><a class="legal-withdraw" href="/legal/#arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="https://www.argentina.gob.ar/servicio/iniciar-un-reclamo-ante-defensa-del-consumidor" target="_blank" rel="noopener">Defensa del Consumidor ↗</a></div>
 <div class="legal-bottom"><span>© 2026 GRAVEDAD. Derechos reservados sobre los contenidos originales.</span><a href="/admin/">Administración</a></div>
@@ -404,7 +462,14 @@ function saveFav(k){
  try{localStorage.grvFav=JSON.stringify([...fav])}catch{}
  show()
 }
+let catalogPending=true;
+const wholesaleView=()=>location.hash==='#mayorista';
+addEventListener('hashchange',()=>{
+ if(wholesaleView()||location.hash==='#shop')resetAll();
+ else show();
+});
 function show(cat=category){
+ const wholesale=wholesaleView();
  if(cat!==category)visibleLimit=12;
  category=cat;
  el('liked').setAttribute('aria-pressed',String(onlyFav));
@@ -412,19 +477,25 @@ function show(cat=category){
  filters.innerHTML=Object.entries(categories).map(([id,label])=>`<button aria-pressed="${cat===id}" onclick="show('${id}')">${label}</button>`).join('');
  const size=el('size').value,series=el('series').value,query=clean(el('q').value.trim()).split(/\s+/);
  const list=Object.entries(products).filter(([k,p])=>
+ (!wholesale||(!p.hold&&quantityEligible({id:k,price:p.price})))&&
  (cat==='TOD'||(['VER','PLA'].includes(cat)?(p.seasons||[]).includes(cat):cat==='KIT'?p.collection==='Prendas de los kits':cat==='NOV'?p.collection==='Selección nueva':k.includes('-'+cat+'-')))&&(!onlyFav||fav.has(k))&&(!size||Object.prototype.hasOwnProperty.call(p.sizes,size))&&(!series||(series==='KIT'?p.collection==='Prendas de los kits':series==='NOV'?p.collection==='Selección nueva':false))&&query.every(word=>clean([k,p.item,p.name,p.color,p.kits||'',p.collection||'',p.description||''].join(' ')).includes(word))
  ).sort((a,b)=>Number(el('sorter').value)?(a[1].price-b[1].price)*Number(el('sorter').value):featuredRank(a[0])-featuredRank(b[0]));
  const preview=cat==='TOD'&&!onlyFav&&!size&&!series&&!el('q').value.trim()&&!Number(el('sorter').value);
  const visible=preview?list.slice(0,visibleLimit):list;
  el('status').textContent=list.length?list.length+' prendas':'0 prendas';
  const more=el('moreProducts');more.hidden=visible.length>=list.length;more.textContent='Ver más prendas ('+visible.length+' de '+list.length+')';
+ if(wholesale&&!list.length){
+  grid.innerHTML=catalogPending&&!quantityPolicy()?'<p class="wh-empty" role="status">Cargando precios mayoristas…</p>':quantityPolicy()?'<p class="wh-empty">No hay prendas participantes con esos filtros. Probá con otro talle o limpiá los filtros.</p>':'<p class="wh-empty">Sin precios mayoristas confirmados. Podés consultar por WhatsApp o volver a la tienda.</p>';
+  return;
+ }
  grid.innerHTML=visible.map(([k,p],i)=>`<article>
   ${grvCarousel(grvProductPhotos(k,p),'Fotos de '+p.name,{eager:i<4})}
  <button class="heart" aria-label="Favorito ${p.item} ${p.name}" aria-pressed="${fav.has(k)}" onclick="saveFav('${k}')">${fav.has(k)?'♥':'♡'}</button>
  <div class="card-meta"><span class="card-type">${p.item} · ${p.color}</span><span class="card-sizes">${Object.keys(p.sizes).map(sizeLabel).join('/')}</span></div>
  <b><a href="${escAttr(productPage(k))}" onclick="openProductCard(event,'${escAttr(k)}')">${escAttr(p.name)}</a></b>
  ${p.collection?`<small class="kit-tag">${p.availabilityNote||p.kits||p.collection}</small>`:''}
- <div class="card-foot"><strong>${p.availabilityNote?.startsWith('Precio estimado')?'Estim. ':''}${money(p.price)}</strong><button onclick="openItem('${k}')">${p.hold?'Consultar':'Ver ↗'}</button></div></article>`).join('')
+ ${wholesale?`<div class="wh-unit">${money(wholesaleUnit(p.price))} c/u · 10 a 19 prendas</div>`:''}
+ <div class="card-foot"><strong>${wholesale?'Lista ':''}${p.availabilityNote?.startsWith('Precio estimado')?'Estim. ':''}${money(p.price)}</strong><button onclick="openItem('${k}')">${p.hold?'Consultar':'Ver ↗'}</button></div></article>`).join('')
 }
 el('moreProducts').onclick=()=>{visibleLimit+=12;show()};
 for(const id of ['q','size','series','sorter'])el(id).oninput=()=>{visibleLimit=12;show()};
@@ -453,7 +524,7 @@ function openItem(k,requestedSize){
    btn.onclick=()=>{size=btn.dataset.size;sync()}
   }
   el('variant').textContent=sku;
-  const hint=el('quantityHint');hint.hidden=!quantityEligible({sku,size,price:p.price})||p.hold;hint.textContent=hint.hidden?'':'Precio por unidad: 3–5 '+money(Math.round(p.price*.9))+' · 6–9 '+money(Math.round(p.price*.85))+' · 10–19 '+money(Math.round(p.price*.8))+'. Combiná prendas participantes.';
+  const hint=el('quantityHint');hint.hidden=!quantityEligible({sku,size,price:p.price})||p.hold;hint.textContent=hint.hidden?'':'Precio por unidad: 3–5 '+money(Math.round(p.price*.9))+' · 6–9 '+money(Math.round(p.price*.85))+' · Mayorista de 10 a 19 '+money(wholesaleUnit(p.price))+'. Combiná prendas participantes. Desde 20, pedí cotización.';
 
   const copy=el('copyProduct');
   copy.textContent='Copiar enlace de la prenda';
@@ -490,28 +561,50 @@ let lastOrderResult=null;
 function escAttr(s){return String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function resetAttempt(){directAttempt=null;try{sessionStorage.removeItem('grv_mp_attempt')}catch{}}
 const provincesAR={C:'Ciudad Autónoma de Buenos Aires (CABA)',B:'Buenos Aires',K:'Catamarca',H:'Chaco',U:'Chubut',X:'Córdoba',W:'Corrientes',E:'Entre Ríos',P:'Formosa',Y:'Jujuy',L:'La Pampa',F:'La Rioja',M:'Mendoza',N:'Misiones',Q:'Neuquén',R:'Río Negro',A:'Salta',J:'San Juan',D:'San Luis',Z:'Santa Cruz',S:'Santa Fe',G:'Santiago del Estero',V:'Tierra del Fuego',T:'Tucumán'};
+const wholesaleMinimum=10, wholesalePercent=20, quoteMinimum=20;
+const discountedUnit=(price,percent)=>Math.round(price*(100-percent)/100);
+const wholesaleUnit=price=>discountedUnit(price,wholesalePercent);
 function quantityPolicy(){const q=directConfig.quantityDiscount;return q?.version===1&&q.eligiblePrices&&typeof q.eligiblePrices==='object'?q:null;}
 function quantityEligible(i){const q=quantityPolicy(),base=i.id||i.sku.slice(0,-String(i.size).length-1);return Boolean(q&&q.eligiblePrices[base]===i.price);}
 function quantitySummary(lines){
  const count=lines.reduce((s,i)=>s+i.qty,0),subtotal=lines.reduce((s,i)=>s+i.qty*i.price,0),policy=quantityPolicy();
- const eligible=lines.reduce((s,i)=>s+(quantityEligible(i)?i.qty:0),0),quoteOnly=count>=20;
- const percent=!policy||quoteOnly?0:eligible>=10?20:eligible>=6?15:eligible>=3?10:0;
- const discount=lines.reduce((s,i)=>s+(quantityEligible(i)?i.qty*(i.price-Math.round(i.price*(100-percent)/100)):0),0);
- const next=policy&&!quoteOnly?[{minimum:3,percent:10},{minimum:6,percent:15},{minimum:10,percent:20}].find(x=>x.minimum>eligible):null;
- return {count,subtotal,eligible,percent,discount,total:subtotal-discount,quoteOnly,next};
+ const eligible=lines.reduce((s,i)=>s+(quantityEligible(i)?i.qty:0),0),quoteOnly=count>=quoteMinimum;
+ const percent=!policy||quoteOnly?0:eligible>=wholesaleMinimum?wholesalePercent:eligible>=6?15:eligible>=3?10:0;
+ const discount=lines.reduce((s,i)=>s+(quantityEligible(i)?i.qty*(i.price-discountedUnit(i.price,percent)):0),0);
+ const next=policy&&!quoteOnly?[{minimum:3,percent:10},{minimum:6,percent:15},{minimum:wholesaleMinimum,percent:wholesalePercent}].find(x=>x.minimum>eligible):null;
+ const wholesale=Boolean(policy&&eligible>=wholesaleMinimum);
+ return {count,subtotal,eligible,percent,discount,total:subtotal-discount,quoteOnly,next,wholesale};
+}
+function wholesaleMeter(pricing){
+ if(!quantityPolicy())return '';
+ const {eligible,wholesale,quoteOnly,count}=pricing;
+ if(quoteOnly){
+  const quote=eligible>=50?'Cotización para distribuidores':eligible>=20?'Cotización mayorista especial':wholesale?'Cotización mayorista':'Cotización a medida';
+  return '<div class="wh-meter">'+quote+' · '+count+' unidades en la bolsa, '+eligible+' participantes. Confirmamos el precio final y el envío por WhatsApp.</div>';
+ }
+ const left=wholesaleMinimum-eligible;
+ const label=wholesale?'Mayorista activo · '+wholesalePercent+' % de descuento en prendas participantes.':left===1?'Te falta 1 prenda participante para el precio mayorista.':'Te faltan '+left+' prendas participantes para el precio mayorista.';
+ return `<div class="wh-meter${wholesale?' done':''}"><strong>${label}</strong>
+ <progress aria-label="Avance hacia el mínimo mayorista" value="${Math.min(eligible,wholesaleMinimum)}" max="${wholesaleMinimum}"></progress>${eligible} ${eligible===1?'prenda participante':'prendas participantes'} · Mínimo de ${wholesaleMinimum}</div>`;
 }
 function render(){
  let subtotal=0,count=0;
  const lineItems=[];
- items.innerHTML=Object.entries(order).map(([sku,n])=>{
+ const rows=Object.entries(order).map(([sku,n])=>{
   const p=stock[sku],desc=p.item+' · '+p.name+' · '+p.color+' · '+sizeLabel(p.size);
   subtotal+=n*p.price;count+=n;
   lineItems.push({sku,item:p.item,name:p.name,color:p.color,size:p.size,qty:n,price:p.price});
   return `<hr>${escAttr(desc)}<div class="line"><button aria-label="Quitar una unidad" onclick="change('${escAttr(sku)}',-1)">−</button>${n}<button aria-label="Sumar una unidad" ${n>=p.max?'disabled':''} onclick="change('${escAttr(sku)}',1)">+</button>${money(n*p.price)}</div>${n>=p.max?'<small>Límite por variante</small>':''}`;
  }).join('');
  cart.textContent='Bolsa ('+count+')';
- if(!count){items.innerHTML='Tu bolsa está vacía.';return;}
  const pricing=quantitySummary(lineItems),discount=pricing.discount,net=pricing.total;
+ const meter=wholesaleMeter(pricing);
+ el('whProgress').innerHTML=meter;
+ const summary=rows||'Tu bolsa está vacía.';
+ if(meter&&(count||wholesaleView())){
+  items.innerHTML=`<div class="wh-cart">${meter}${pricing.quoteOnly?'':'<button type="button" id="whContinue">Ver prendas mayoristas ↗</button>'}</div>`+summary;
+ }else items.innerHTML=summary;
+ if(!count)return;
  const methods=pricing.quoteOnly?[]:(directConfig.delivery||[]).filter(d=>d.max_items==null||count<=d.max_items);
  const regional=methods.some(d=>Array.isArray(d.provinces)&&d.provinces.length);
  const regionMethod=regional?methods.find(d=>d.provinces?.includes(checkoutDraft.province)):null;
@@ -525,14 +618,14 @@ function render(){
  const shipping=delivery?Number(delivery.fee_ars):null;
  const final=!pricing.quoteOnly&&shipping!==null?net+shipping:null;
  const options=[['mercadopago','Mercado Pago','Pagá ahora',canChooseDirect],['link','Pedir link','Recibí el enlace',!pricing.quoteOnly],['whatsapp','Coordinar con el vendedor','WhatsApp',true]];
- const actionLabel=pricing.quoteOnly?'Pedir cotización mayorista ↗':direct?'Pagar con Mercado Pago ↗':selected==='link'?'Pedir link por WhatsApp ↗':'Coordinar por WhatsApp ↗';
+ const actionLabel=pricing.quoteOnly?(pricing.eligible>=50?'Pedir cotización de distribución ↗':pricing.wholesale?'Pedir cotización mayorista ↗':'Pedir cotización ↗'):direct?'Pagar con Mercado Pago ↗':selected==='link'?'Pedir link por WhatsApp ↗':'Coordinar por WhatsApp ↗';
  const deliveryText=delivery?delivery.label:regional?'Seleccioná tu provincia':'Envío a cotizar';
  items.innerHTML+=`<hr><div class="checkout-summary"><div class="line"><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
- ${discount?`<div class="line discount-line"><span>Descuento por cantidad (${pricing.percent}%)</span><strong>−${money(discount)}</strong></div>`:''}
- ${pricing.next?`<p class="quantity-hint">Agregá ${pricing.next.minimum-pricing.eligible} prenda(s) participante(s) para llegar al ${pricing.next.percent}% de descuento.</p>`:''}
- ${pricing.quoteOnly?'<p class="quantity-hint">20 prendas o más: cotización mayorista a medida, sin precio final automático.</p>':''}
+ ${discount?`<div class="line discount-line"><span>${pricing.wholesale?'Descuento mayorista':'Descuento por cantidad'} (${pricing.percent}%)</span><strong>−${money(discount)}</strong></div>`:''}
+ ${pricing.next&&pricing.next.minimum<wholesaleMinimum?`<p class="quantity-hint">Con ${pricing.next.minimum} prendas participantes recibís un ${pricing.next.percent} % de descuento.</p>`:''}
+ ${pricing.quoteOnly&&!quantityPolicy()?'<p class="quantity-hint">Desde 20 unidades, pedí cotización por WhatsApp.</p>':''}
  ${pricing.eligible<count&&quantityPolicy()&&!pricing.quoteOnly?'<small>El descuento aplica solo a prendas participantes.</small>':''}
- <div class="line"><span>Envío</span><strong> ${shipping===null?(regional?'Elegí tu provincia':'A cotizar'):money(shipping)}</strong></div>
+ <div class="line"><span>Envío${pricing.wholesale?' a tu cargo':''}</span><strong> ${shipping===null?(regional?'Elegí tu provincia':'A cotizar'):money(shipping)}</strong></div>
  ${delivery?`<small>${escAttr(delivery.label)}</small>`:''}
  <h3 id="mpTotal">${pricing.quoteOnly?'Total: a cotizar':final===null?'Total de prendas '+money(net)+' + envío':'Total final '+money(final)}</h3></div>
  <form class="bag-form" id="checkoutForm">
@@ -583,10 +676,10 @@ function render(){
    finally{directBusy=false;btn.disabled=false;btn.textContent=actionLabel}
    return;
   }
-  const intro=pricing.quoteOnly?'Hola GRAVEDAD, quiero solicitar una cotización mayorista de 20 prendas o más:':selected==='link'?'Hola GRAVEDAD, quiero solicitar un link de Mercado Pago para este pedido:':'Hola GRAVEDAD, quiero coordinar con el vendedor esta compra:';
-  const msg=[intro,'Nombre: '+name,'Tel: '+phone,email?'Email: '+email:'',checkoutDraft.province?'Provincia: '+provincesAR[checkoutDraft.province]:'',checkoutDraft.city.trim()?'Ciudad: '+checkoutDraft.city.trim():'',address?'Dirección: '+address:'',zip?'CP: '+zip:'',
+  const intro=pricing.quoteOnly?'Hola GRAVEDAD, quiero pedir una cotización '+(pricing.eligible>=50?'para distribución':pricing.wholesale?'mayorista':'a medida')+' para '+count+' unidades.':selected==='link'?'Hola GRAVEDAD, quiero solicitar un link de Mercado Pago para este pedido:':'Hola GRAVEDAD, quiero coordinar con el vendedor esta compra:';
+  const msg=[intro,pricing.wholesale?'Pedido mayorista · '+pricing.eligible+' prendas participantes · Envío a cargo del comprador.':'','Nombre: '+name,'Tel: '+phone,email?'Email: '+email:'',checkoutDraft.province?'Provincia: '+provincesAR[checkoutDraft.province]:'',checkoutDraft.city.trim()?'Ciudad: '+checkoutDraft.city.trim():'',address?'Dirección: '+address:'',zip?'CP: '+zip:'',
   ...lineItems.map(i=>i.qty+' × '+i.item+' · '+i.name+' · '+i.color+' · '+sizeLabel(i.size)+' ('+i.sku+') '+money(i.qty*i.price)),
-  'Subtotal de lista: '+money(subtotal),discount?'Descuento por cantidad ('+pricing.percent+'% sobre prendas participantes): -'+money(discount):'', 'Envío: '+deliveryText+(shipping===null?'':' · '+money(shipping)),
+  'Subtotal de lista: '+money(subtotal),discount?(pricing.wholesale?'Descuento mayorista (':'Descuento por cantidad (')+pricing.percent+'% sobre prendas participantes): -'+money(discount):'', 'Envío: '+deliveryText+(shipping===null?'':' · '+money(shipping)),
   pricing.quoteOnly?'Total final: a cotizar':final===null?'Total de prendas: '+money(net)+' + envío a cotizar':'Total final: '+money(final),
   selected==='link'?'Forma de pago: solicitar link de Mercado Pago.':'Forma de pago: coordinar con el vendedor.',checkoutDraft.notes.trim()?'Notas: '+checkoutDraft.notes.trim():''].filter(Boolean).join('\n');
   const ready=el('coReady');ready.hidden=false;ready.className='bag-ready';ready.replaceChildren();
@@ -606,9 +699,21 @@ for(const dialog of document.querySelectorAll('dialog')){
  }
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 }
+items.addEventListener('click',event=>{
+ if(event.target.id!=='whContinue')return;
+ bag.close();
+ if(wholesaleView()){el('mayorista').scrollIntoView({block:'start'});el('mayorista').focus({preventScroll:true});}
+ else location.hash='mayorista';
+});
 cart.onclick=()=>{lastOrderResult=null;bag.showModal();render()};show('TOD');render();
 (async()=>{
- try{const r=await fetch('/api/gravedad-checkout/config',{cache:'no-store'});if(r.ok){const cfg=await r.json();if(cfg.enabled&&Array.isArray(cfg.delivery)&&cfg.delivery.length){directConfig=cfg;el('quantityPromo').hidden=!quantityPolicy();document.querySelector('.shop-payment').textContent='Mercado Pago · Pagá online, pedí un link o coordiná por WhatsApp.';for(const [sku,n] of Object.entries(cfg.available||{})){if(stock[sku]&&Number.isSafeInteger(n)&&n>0)stock[sku].max=Math.min(stock[sku].max,n);}render();if(el('detail').open)el('detail').querySelector('[data-size][aria-pressed="true"]')?.click();window.dispatchEvent(new Event('grv-stock-ready'));}}}catch{}
+ try{const r=await fetch('/api/gravedad-checkout/config',{cache:'no-store'});if(r.ok){const cfg=await r.json();if(cfg.enabled&&Array.isArray(cfg.delivery)&&cfg.delivery.length){directConfig=cfg;el('quantityPromo').hidden=el('whRate').hidden=!quantityPolicy();
+ if(quantityPolicy()){
+  el('whIntro').textContent='Elegí tus prendas abajo. Al llegar al mínimo, la bolsa aplica el descuento automáticamente. Desde 20 unidades, pedí cotización por WhatsApp.';
+  if(wholesaleView())show();
+ }
+ document.querySelector('.shop-payment').textContent='Mercado Pago · Pagá online, pedí un link o coordiná por WhatsApp.';for(const [sku,n] of Object.entries(cfg.available||{})){if(stock[sku]&&Number.isSafeInteger(n)&&n>0)stock[sku].max=Math.min(stock[sku].max,n);}render();if(el('detail').open)el('detail').querySelector('[data-size][aria-pressed="true"]')?.click();window.dispatchEvent(new Event('grv-stock-ready'));}}}catch{}
+ finally{catalogPending=false;if(wholesaleView()&&!quantityPolicy())show();}
  const ref=new URLSearchParams(location.search).get('checkout_ref');if(!ref||!/^[a-f0-9-]{36}$/i.test(ref))return;
  const notice=document.createElement('div');notice.className='payment-note';notice.setAttribute('role','status');notice.textContent='Verificando el estado de tu pago…';document.querySelector('.shop-payment').after(notice);
  try{const r=await fetch('/api/gravedad-checkout/status/'+encodeURIComponent(ref),{cache:'no-store'});if(!r.ok)throw new Error();const j=await r.json();
