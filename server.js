@@ -31,11 +31,12 @@ const NOVEL_PDF_PATH = path.join(
   'La_gravedad_de_los_vivos___Cap_tulos_1_y_2_af832ad1.pdf'
 );
 
-app.get('/api/firebase-config', (_req, res) => {
+function sendFirebaseConfig(_req, res) {
   try {
     const configPath = path.join(__dirname, 'firebase-applet-config.json');
     const raw = fs.readFileSync(configPath, 'utf-8');
     const config = JSON.parse(raw);
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       apiKey: config.apiKey,
       authDomain: config.authDomain,
@@ -48,7 +49,10 @@ app.get('/api/firebase-config', (_req, res) => {
   } catch (err) {
     res.status(500).json({ error: 'Firebase configuration not available' });
   }
-});
+}
+
+app.get('/api/firebase-config', sendFirebaseConfig);
+app.get('/firebase-applet-config.json', sendFirebaseConfig);
 
 let cachedBaseCatalog = null;
 let cachedBaseCatalogMtime = 0;

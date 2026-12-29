@@ -382,7 +382,7 @@ async function testConnection() {
 }
 
 async function recordEvent(eventType, section, label = '') {
-  if (!db) return;
+  if (!db) return false;
   const payload = {
     eventType,
     section,
@@ -393,20 +393,30 @@ async function recordEvent(eventType, section, label = '') {
   };
   try {
     await addDoc(collection(db, 'analyticsEvents'), payload);
+    return true;
   } catch (err) {
     // Non-blocking for visitors; log context only for diagnostics.
     console.warn('Analytics event skipped:', err instanceof Error ? err.message : String(err));
+    return false;
   }
 }
 
 function attachAnalyticsListeners() {
+  let seen = false;
   try {
-    if (!sessionStorage.getItem(PAGEVIEW_KEY)) {
-      sessionStorage.setItem(PAGEVIEW_KEY, '1');
-      recordEvent('page_view', 'inicio', document.title || 'Inicio');
-    }
+    seen = Boolean(sessionStorage.getItem(PAGEVIEW_KEY));
   } catch {
-    recordEvent('page_view', 'inicio', document.title || 'Inicio');
+    seen = false;
+  }
+  if (!seen) {
+    recordEvent('page_view', 'inicio', document.title || 'Inicio').then((ok) => {
+      if (!ok) return;
+      try {
+        sessionStorage.setItem(PAGEVIEW_KEY, '1');
+      } catch {
+        // ignore storage errors
+      }
+    });
   }
 
   document.addEventListener('click', (e) => {
@@ -3876,6 +3886,8 @@ async function init() {
       try {
         const res = await fetch(path, { cache: 'no-store' });
         if (!res.ok) continue;
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('json')) continue;
         const candidate = await res.json();
         if (candidate?.apiKey && candidate?.firestoreDatabaseId && candidate?.projectId && candidate?.authDomain) { cfg = candidate; break; }
       } catch { /* try the alternate deployment route */ }

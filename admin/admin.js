@@ -120,6 +120,7 @@ const state = {
   sidebarOpen: false,
   days: 30,
   loadingOverview: false,
+  dataErrors: {},
   // Analytics
   analyticsRows: [],
   analyticsLoadedDays: 0,
@@ -293,10 +294,12 @@ function formatFirestoreError(err) {
 }
 
 async function fetchFirebaseConfig() {
-  for (const url of ['/api/firebase-config', '/firebase-applet-config.json']) {
+  for (const url of ['/firebase-applet-config.json', '/api/firebase-config']) {
     try {
       const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) continue;
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('json')) continue;
       const cfg = await res.json();
       if (cfg?.apiKey && cfg?.firestoreDatabaseId) return cfg;
     } catch {
@@ -396,6 +399,46 @@ async function loadBadges() {
   }
 }
 
+function recordDataError(key, err) {
+  const email = state.user?.email || 'sin correo';
+  const code = err?.code || '';
+  const detail = formatFirestoreError(err);
+  state.dataErrors[key] = code === 'permission-denied'
+    ? `${detail} (Sesión: ${email}${code ? ` · ${code}` : ''})`
+    : detail;
+}
+
+async function fetchBaseCatalog() {
+  for (const url of ['/api/storefront-catalog', '/admin/base-catalog.json']) {
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) continue;
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('json')) continue;
+      const data = await res.json();
+      if (data?.products && typeof data.products === 'object' && Object.keys(data.products).length) {
+        return data.products;
+      }
+    } catch {
+      // try next source
+    }
+  }
+  try {
+    const res = await fetch('/', { cache: 'no-cache' });
+    if (res.ok) {
+      const html = await res.text();
+      const match = html.match(/const products=\s*(\{[\s\S]*?\});\s*const money=/);
+      if (match) {
+        const parsed = JSON.parse(match[1]);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    }
+  } catch {
+    // ignore fallback failure
+  }
+  return {};
+}
+
 async function loadAnalytics(reset = true) {
   if (!state.isAdmin || state.analyticsLoading) return;
   state.analyticsLoading = true;
@@ -420,8 +463,9 @@ async function loadAnalytics(reset = true) {
     state.analyticsCursor = snap.docs.length ? snap.docs[snap.docs.length - 1] : null;
     state.analyticsHasMore = snap.docs.length === (reset ? 400 : 200);
     state.analyticsLoadedDays = state.days;
+    delete state.dataErrors.analytics;
   } catch (err) {
-    toast(`Error al cargar estadísticas: ${formatFirestoreError(err)}`, 'error');
+    recordDataError('analytics', err);
   } finally {
     state.analyticsLoading = false;
     render();
@@ -452,8 +496,9 @@ async function loadOrders(reset = true) {
     state.ordersCursor = snap.docs.length ? snap.docs[snap.docs.length - 1] : null;
     state.ordersHasMore = snap.docs.length === 50;
     state.ordersLoaded = true;
+    delete state.dataErrors.orders;
   } catch (err) {
-    toast(`Error al cargar pedidos: ${formatFirestoreError(err)}`, 'error');
+    recordDataError('orders', err);
   } finally {
     state.ordersLoading = false;
     render();
@@ -484,8 +529,9 @@ async function loadMessages(reset = true) {
     state.messagesCursor = snap.docs.length ? snap.docs[snap.docs.length - 1] : null;
     state.messagesHasMore = snap.docs.length === 50;
     state.messagesLoaded = true;
+    delete state.dataErrors.messages;
   } catch (err) {
-    toast(`Error al cargar mensajes: ${formatFirestoreError(err)}`, 'error');
+    recordDataError('messages', err);
   } finally {
     state.messagesLoading = false;
     render();
@@ -497,23 +543,28 @@ async function loadProducts() {
   state.productsLoading = true;
   render();
   try {
-    const [baseRes, fsSnap] = await Promise.all([
-      fetch('/api/storefront-catalog', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : { products: {} })).catch(() => ({ products: {} })),
-      getDocs(query(collection(db, 'modaProducts'), limit(200))),
+    const [baseProducts, fsResult] = await Promise.all([
+      fetchBaseCatalog(),
+      getDocs(query(collection(db, 'modaProducts'), limit(200)))
+        .then((snap) => ({ ok: true, snap }))
+        .catch((err) => ({ ok: false, err })),
     ]);
-    state.baseProducts = baseRes?.products && typeof baseRes.products === 'object' ? baseRes.products : {};
-    const fsMap = {};
-    for (const d of fsSnap.docs) {
-      const data = { id: d.id, ...d.data() };
-      fsMap[d.id] = data;
-      if (typeof data.photo === 'string' && data.photo.startsWith('fs:')) {
-        ensureFsImage(data.photo);
+    state.baseProducts = baseProducts;
+    if (fsResult.ok) {
+      const fsMap = {};
+      for (const d of fsResult.snap.docs) {
+        const data = { id: d.id, ...d.data() };
+        fsMap[d.id] = data;
+        if (typeof data.photo === 'string' && data.photo.startsWith('fs:')) {
+          ensureFsImage(data.photo);
+        }
       }
+      state.fsProducts = fsMap;
+      delete state.dataErrors.products;
+    } else {
+      recordDataError('products', fsResult.err);
     }
-    state.fsProducts = fsMap;
     state.productsLoaded = true;
-  } catch (err) {
-    toast(`Error al cargar catálogo: ${formatFirestoreError(err)}`, 'error');
   } finally {
     state.productsLoading = false;
     render();
@@ -1637,6 +1688,17 @@ function render() {
   else if (state.route === 'pedidos') viewHtml = renderOrdersView();
   else if (state.route === 'mensajes') viewHtml = renderMessagesView();
 
+  const errLabels = {
+    analytics: 'Estadísticas',
+    orders: 'Pedidos',
+    messages: 'Mensajes',
+    products: 'Catálogo en la nube',
+  };
+  const errEntries = Object.entries(state.dataErrors);
+  const errorBanner = errEntries.length
+    ? `<div class="auth-error" style="margin-bottom:20px"><strong>No se pudieron leer algunos datos:</strong><br>${errEntries.map(([k, msg]) => `${esc(errLabels[k] || k)}: ${esc(msg)}`).join('<br>')}</div>`
+    : '';
+
   appRoot.className = '';
   appRoot.innerHTML = `
     <div class="mobile-bar">
@@ -1646,6 +1708,7 @@ function render() {
     <div class="shell">
       ${renderSidebar()}
       <main class="main">
+        ${errorBanner}
         ${viewHtml}
       </main>
     </div>
@@ -2441,10 +2504,16 @@ async function boot() {
     onAuthStateChanged(auth, async (user) => {
       state.user = user;
       state.authReady = true;
+      state.dataErrors = {};
       if (!user) {
         state.isAdmin = false;
         render();
         return;
+      }
+      try {
+        await user.getIdToken(true);
+      } catch {
+        // continue with existing token
       }
       state.isAdmin = await checkIsAdmin(user);
       if (state.isAdmin) {

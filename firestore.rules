@@ -280,7 +280,7 @@ service cloud.firestore {
 
     match /admins/{adminUid} {
       allow get: if isVerified() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
-      allow list: if isAdmin() && resource.data.uid is string;
+      allow list: if isAdmin();
       allow create: if isVerified()
         && isValidId(adminUid)
         && isValidAdminDoc(incoming())
@@ -299,7 +299,7 @@ service cloud.firestore {
 
     match /siteConfig/{configId} {
       allow get: if isValidId(configId) && (configId == 'main' || isAdmin());
-      allow list: if isAdmin() && resource.data.updatedBy is string;
+      allow list: if isAdmin();
       allow create: if isVerified()
         && isValidId(configId)
         && isValidSiteConfig(incoming())
@@ -334,7 +334,7 @@ service cloud.firestore {
 
     match /analyticsEvents/{eventId} {
       allow get: if isVerified() && isValidId(eventId) && isAdmin();
-      allow list: if isAdmin() && resource.data.day is string;
+      allow list: if isAdmin();
       allow create: if isValidId(eventId)
         && isValidAnalyticsEvent(incoming());
       allow update: if false;
@@ -343,7 +343,7 @@ service cloud.firestore {
 
     match /contactMessages/{messageId} {
       allow get: if isVerified() && isValidId(messageId) && isAdmin();
-      allow list: if isAdmin() && resource.data.day is string;
+      allow list: if isAdmin();
       allow create: if isValidId(messageId)
         && isValidContactMessage(incoming())
         && incoming().status == 'unread'
@@ -364,7 +364,7 @@ service cloud.firestore {
 
     match /modaOrders/{orderId} {
       allow get: if isVerified() && isValidId(orderId) && isAdmin();
-      allow list: if isAdmin() && resource.data.day is string;
+      allow list: if isAdmin();
       allow create: if isValidId(orderId)
         && isValidModaOrder(incoming())
         && incoming().status == 'pending'
@@ -391,8 +391,8 @@ service cloud.firestore {
     }
 
     match /modaProducts/{productId} {
-      allow get: if isValidId(productId) && (resource.data.active == true || isAdmin());
-      allow list: if resource.data.active == true || isAdmin();
+      allow get: if isValidId(productId) && (isAdmin() || resource.data.active == true);
+      allow list: if isAdmin() || resource.data.active == true;
       allow create: if isVerified()
         && isValidId(productId)
         && isValidModaProduct(incoming())

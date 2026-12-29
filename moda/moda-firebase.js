@@ -56,10 +56,23 @@ async function ensureDb() {
   if (db) return db;
   if (initPromise) return initPromise;
   initPromise = (async () => {
-    const res = await fetch('/api/firebase-config', { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const cfg = await res.json();
-    if (!cfg?.apiKey || !cfg?.firestoreDatabaseId) {
+    let cfg = null;
+    for (const url of ['/firebase-applet-config.json', '/api/firebase-config']) {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) continue;
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('json')) continue;
+        const candidate = await res.json();
+        if (candidate?.apiKey && candidate?.firestoreDatabaseId && candidate?.projectId) {
+          cfg = candidate;
+          break;
+        }
+      } catch {
+        // try next source
+      }
+    }
+    if (!cfg) {
       throw new Error('Configuración de Firebase incompleta');
     }
     const app = getApps().length ? getApp() : initializeApp(cfg);
@@ -85,8 +98,10 @@ async function track(eventType, section = 'moda', label = '') {
       day: todayKey(),
       createdAt: serverTimestamp(),
     });
+    return true;
   } catch (err) {
     console.warn('Moda analytics skipped:', err instanceof Error ? err.message : String(err));
+    return false;
   }
 }
 
@@ -223,12 +238,14 @@ window.gravedadModa = {
 
 window.dispatchEvent(new Event('grv-analytics-ready'));
 
-// Hydrate catalog overrides from Firestore once ready
-loadCatalog().then((rows) => {
-  if (Array.isArray(rows) && typeof window.onGravedadCatalogUpdate === 'function') {
-    window.onGravedadCatalogUpdate(rows);
-  }
-});
+// Hydrate catalog overrides from Firestore only on pages that render the full catalog
+if (typeof window.onGravedadCatalogUpdate === 'function') {
+  loadCatalog().then((rows) => {
+    if (Array.isArray(rows) && typeof window.onGravedadCatalogUpdate === 'function') {
+      window.onGravedadCatalogUpdate(rows);
+    }
+  });
+}
 
 // Use the existing session and event schema. Never store the visitor's URL or click ID.
 const igEntry = (() => {
@@ -237,20 +254,35 @@ const igEntry = (() => {
   try { return /(^|\.)instagram\.com$/i.test(new URL(document.referrer).hostname); }
   catch { return false; }
 })();
-const entryLabel = igEntry ? 'Instagram · GRAVEDAD' : 'GRAVEDAD • Drop 01';
+const productRoot = document.querySelector('[data-product]');
+const productSku = productRoot?.getAttribute('data-product') || '';
+const entryLabel = igEntry
+  ? 'Instagram · GRAVEDAD'
+  : productSku
+    ? `Ficha · ${productSku}`
+    : 'GRAVEDAD • Drop 01';
 const visitKey = igEntry ? MODA_PV_KEY + '-instagram' : MODA_PV_KEY;
-// Track storefront page view once per session
-try {
-  if (!sessionStorage.getItem(visitKey)) {
-    sessionStorage.setItem(visitKey, '1');
-    sessionStorage.setItem(MODA_PV_KEY, '1');
-    track('moda_view', 'moda', entryLabel);
+// Track storefront page view once per session, marking sessionStorage only after write succeeds
+(() => {
+  let alreadyTracked = false;
+  try {
+    alreadyTracked = Boolean(sessionStorage.getItem(visitKey));
+  } catch {
+    alreadyTracked = false;
   }
-} catch {
-  track('moda_view', 'moda', entryLabel);
-}
+  if (alreadyTracked) return;
+  track('moda_view', 'moda', entryLabel).then((ok) => {
+    if (!ok) return;
+    try {
+      sessionStorage.setItem(visitKey, '1');
+      sessionStorage.setItem(MODA_PV_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  });
+})();
 
-// Track clicks to Probador and WhatsApp links across /moda/
+// Track clicks to Probador and WhatsApp links across storefront and product pages
 document.addEventListener('click', (e) => {
   const target = e.target instanceof Element ? e.target : null;
   if (!target) return;
@@ -260,7 +292,14 @@ document.addEventListener('click', (e) => {
   if (href.includes('probador.html')) {
     track('probador_view', 'probador', 'Probador conceptual');
   } else if (href.startsWith('https://wa.me/')) {
-    const label = link.id === 'measure' ? 'Consulta medidas' : link.closest('#bag') ? 'Pedido bolsa' : 'Footer WhatsApp';
+    const skuEl = link.closest('[data-product]');
+    const label = link.id === 'measure'
+      ? 'Consulta medidas'
+      : link.closest('#bag')
+        ? 'Pedido bolsa'
+        : skuEl
+          ? `Consulta producto ${skuEl.getAttribute('data-product') || ''}`.trim()
+          : 'Footer WhatsApp';
     track('moda_wa_click', 'moda', label);
   }
 });
