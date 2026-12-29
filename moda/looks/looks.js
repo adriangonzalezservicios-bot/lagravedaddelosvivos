@@ -129,7 +129,30 @@
     const counter=track.parentElement.querySelector('.grv-counter');
     if(counter)counter.textContent=(Math.round(track.scrollLeft/track.clientWidth)+1)+' / '+track.children.length;
   },{capture:true,passive:true});
+  const pick = document.querySelector('[data-featured-look]');
+  function drawPick() {
+    if (!pick) return;
+    const look = looks.find(l => l.id === pick.dataset.featuredLook);
+    pick.hidden = !look || look.items.some(id => !valid(id) || products[id].hold ||
+      !sizeOptions(id).length || !(priceFor(id) > 0) || products[id].availabilityNote?.startsWith('Precio estimado'));
+    if (pick.hidden) return;
+    const price = lookPricing(look.items.map(id => ({id, qty:1, price:priceFor(id)})));
+    pick.querySelector('.grv-pick-buy strong').textContent = money(price.total);
+    pick.querySelector('.grv-pick-text strong').textContent = look.name;
+    const images = pick.querySelector('.grv-pick-images');
+    const key = look.items.map(id => products[id].photo).join('|');
+    if (images.dataset.photos !== key) {
+      images.replaceChildren(...look.items.map(photo));
+      images.dataset.photos = key;
+    }
+    pick.onclick = event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      chooseLook(look);
+    };
+  }
   function drawLooks() {
+    drawPick();
     const visible = looks.filter(l => (line==='all'||l.line===line) && (audience==='all'||l.audience===audience||(l.audience==='unisex'&&audience!=='unisex')));
     $('grv-look-grid').replaceChildren();
     $('grv-look-count').textContent = visible.length+' conjuntos';

@@ -23,6 +23,7 @@
 </script>
 <script>(()=>{const u=new URL(location.href);if(u.searchParams.has('probar')){u.searchParams.set('producto',u.searchParams.get('probar'));u.searchParams.delete('probar');u.hash='shop';location.replace(u.href);return}if(u.hash==='#probador'){u.hash='shop';location.replace(u.href);return}const old=new Set(['inicio','videos','microrrelatos','libro','musica','site-footer','admin','bookReader','contact-form','contact-channels','wa-float']);if(old.has(location.hash.slice(1))&&!new URLSearchParams(location.search).has('checkout_ref'))location.replace('/arte/'+location.search+location.hash);})();</script>
 <link rel="stylesheet" href="/moda/book.css">
+<script defer src="/moda/contacto.js"></script>
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -217,7 +218,24 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 .banner-directo h1{font-size:clamp(38px,5.1vw,78px);line-height:.95;margin:10px 0 12px}
 .banner-directo .hero-strip{height:clamp(210px,26vw,360px);background:#101010}
 .banner-directo .hero-actions{margin:12px 0;gap:10px}
-.banner-directo .hero-status{margin-right:12px}
+.grv-pick:not([hidden]){display:flex;align-items:center;gap:14px;max-width:495px;margin-top:18px;padding:10px;background:#1a1a1a;border:1px solid #3b3b3b;border-radius:6px}
+.grv-pick:hover,.grv-pick:focus-visible{border-color:#fa3838}
+.grv-pick-images{display:flex;align-items:center;overflow:hidden;flex:none;background:white;border-radius:3px}
+.grv-pick-images img{width:54px;height:75px;object-fit:cover}
+.grv-pick-text,.grv-pick-buy{display:grid;gap:3px;line-height:1.25}
+.grv-pick-text small{color:#ff6464;font-size:10px;font-weight:700;letter-spacing:.1em}
+.grv-pick-text strong{font-size:clamp(18px,1.6vw,22px);letter-spacing:-.045em}
+.grv-pick-text span{color:#ccc;font-size:12px}
+.grv-pick-buy{margin-left:auto;flex:none;text-align:right}
+.grv-pick-buy strong{font-size:19px;letter-spacing:-.03em}
+.grv-pick-buy span{background:#d51c29;color:#fff;font-size:13px;font-weight:700;padding:8px 10px;border-radius:3px}
+@media(max-width:1000px){
+  .grv-pick:not([hidden]){gap:9px;padding:7px;margin-top:12px}
+  .grv-pick-images img{width:39px;height:59px}
+  .grv-pick-buy strong{font-size:17px}
+  .grv-pick-buy span{font-size:12px;padding:8px 7px}
+}
+@media(max-width:360px){.grv-pick-images img{width:32px;height:48px}.grv-pick-text strong{font-size:16px}.grv-pick-text span{font-size:11px}}
 .banner-directo .legal-withdraw-first{margin:4px 0 0;padding:5px 7px;font-size:10px}
 .collection-looks{font-size:13px;color:#fff;text-decoration:underline;text-underline-offset:4px}
 .collection-more{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
@@ -239,7 +257,11 @@ footer{margin-top:36px;border-top:1px solid #2b2b2b;font-size:14px}
 <h1 id="hero-title">La calle tiene<br>su propia <em>gravedad.</em></h1>
 <p>Rock, urbano y noche. Vestí a tu manera. De la calle a la noche.</p>
 
-<small class="hero-status">ROCK · URBANO · NOCHE</small>
+<a class="grv-pick" data-featured-look="bs-noche-m" href="/?look=bs-noche-m" aria-haspopup="dialog" hidden>
+  <span class="grv-pick-images" aria-hidden="true"></span>
+  <span class="grv-pick-text"><small>Look destacado</small><strong>Noche de calor</strong><span>Top de morley + mini engomada</span></span>
+  <span class="grv-pick-buy"><strong></strong><span>Elegí talles ↗</span></span>
+</a>
 </div>
 <div class="hero-visual">
 <div class="hero-strip" role="img" aria-label="Cuatro looks originales del book GRAVEDAD: calle, rock y sastrería alternativa">
@@ -648,9 +670,10 @@ window.onGravedadCatalogUpdate=function(rows){
   const allSizes=[...new Set(Object.values(products).flatMap(p=>Object.keys(p.sizes||{})))];
   for(const s of allSizes)if(sizeSel&&![...sizeSel.options].some(o=>o.value===s))sizeSel.add(new Option(sizeLabel(s),s));
   show();render();
+  window.dispatchEvent(new Event('grv-stock-ready'));
  }
 };
-</script><script src="/moda/instagram/looks.js?v=20261228-catalogo"></script><script src="/moda/looks/looks.js?v=20261228-catalogo"></script><script type="module" src="/moda/moda-firebase.js"></script></body></html>
+</script><script src="/moda/instagram/looks.js?v=20261228-catalogo"></script><script src="/moda/looks/looks.js?v=20261229-destacado"></script><script type="module" src="/moda/moda-firebase.js"></script></body></html>
 
 
 
